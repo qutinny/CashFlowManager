@@ -11,7 +11,7 @@
         </p>
     </div>
 
-    <a class="btn btn-primary btn-lg disabled" href="#">
+    <a class="btn btn-primary btn-lg" href="{% url 'cashflow:record_create' %}">
         + Добавить операцию
     </a>
 </section>
@@ -48,7 +48,7 @@
         </span>
         <div>
             <div class="stat-title">Всего записей</div>
-            <div class="stat-value">{{ records|length }}</div>
+            <div class="stat-value">{{ total_records }}</div>
             <div class="stat-note">За выбранный период</div>
         </div>
     </article>
@@ -241,8 +241,8 @@
         <h2 class="section-title">Список операций</h2>
 
         <div class="d-flex gap-3 align-items-center">
-            <span class="text-muted small">Найдено: {{ records|length }}</span>
-            <button class="btn btn-outline-secondary btn-sm" type="button">
+            <span class="text-muted small">Найдено: {{ total_records }}</span>
+            <button class="btn btn-outline-secondary btn-sm" type="button" disabled>
                 Экспорт
             </button>
         </div>
@@ -252,9 +252,9 @@
         <table class="table align-middle">
             <thead>
             <tr>
-                <th style="width: 44px;">
+                <!-- <th style="width: 44px;">
                     <input class="form-check-input" type="checkbox" aria-label="Выбрать все">
-                </th>
+                </th> -->
                 <th>Дата</th>
                 <th>Статус</th>
                 <th>Тип</th>
@@ -268,9 +268,9 @@
             <tbody>
             {% for record in records %}
                 <tr>
-                    <td>
+                    <!-- <td>
                         <input class="form-check-input" type="checkbox" aria-label="Выбрать операцию">
-                    </td>
+                    </td> -->
                     <td>{{ record.operation_date|date:"d.m.Y" }}</td>
                     <td>
                         <span class="status-pill">{{ record.status.name }}</span>
@@ -301,19 +301,19 @@
 
                             <ul class="dropdown-menu dropdown-menu-end">
                                 <li>
-                                    <a class="dropdown-item" href="#">
+                                    <button class="dropdown-item" type="button" disabled>
                                         Подробнее
-                                    </a>
+                                    </button>
                                 </li>
                                 <li>
-                                    <a class="dropdown-item" href="#">
+                                    <button class="dropdown-item" type="button" disabled>
                                         Редактировать
-                                    </a>
+                                    </button>
                                 </li>
                                 <li>
-                                    <a class="dropdown-item text-danger" href="#">
+                                    <button class="dropdown-item text-danger" type="button" disabled>
                                         Удалить
-                                    </a>
+                                    </button>
                                 </li>
                             </ul>
                         </div>
@@ -334,40 +334,79 @@
     </div>
 
     <div class="table-footer">
-        <div class="d-flex align-items-center gap-2">
-            <span class="text-muted small">Показывать по:</span>
-            <select class="form-select form-select-sm" style="width: 76px;">
-                <option>10</option>
-                <option>25</option>
-                <option>50</option>
-            </select>
-        </div>
+        <form method="get" class="d-flex align-items-center gap-2">
+            <input type="hidden" name="date_from" value="{{ filters.date_from }}">
+            <input type="hidden" name="date_to" value="{{ filters.date_to }}">
+            <input type="hidden" name="status" value="{{ filters.status }}">
+            <input type="hidden" name="type" value="{{ filters.type }}">
+            <input type="hidden" name="category" value="{{ filters.category }}">
+            <input type="hidden" name="subcategory" value="{{ filters.subcategory }}">
 
-        <nav aria-label="Пагинация">
-            <ul class="pagination pagination-sm mb-0">
-                <li class="page-item disabled">
-                    <span class="page-link">‹</span>
-                </li>
-                <li class="page-item active">
-                    <span class="page-link">1</span>
-                </li>
-                <li class="page-item">
-                    <a class="page-link" href="#">2</a>
-                </li>
-                <li class="page-item">
-                    <a class="page-link" href="#">3</a>
-                </li>
-                <li class="page-item disabled">
-                    <span class="page-link">…</span>
-                </li>
-                <li class="page-item">
-                    <a class="page-link" href="#">13</a>
-                </li>
-                <li class="page-item">
-                    <a class="page-link" href="#">›</a>
-                </li>
-            </ul>
-        </nav>
+            <span class="text-muted small">Показывать по:</span>
+            <select
+                class="form-select form-select-sm"
+                name="page_size"
+                style="width: 76px;"
+                onchange="this.form.submit()"
+            >
+                <option value="10" {% if page_size == "10" %}selected{% endif %}>10</option>
+                <option value="25" {% if page_size == "25" %}selected{% endif %}>25</option>
+                <option value="50" {% if page_size == "50" %}selected{% endif %}>50</option>
+            </select>
+        </form>
+
+        {% if paginator.num_pages > 1 %}
+            <nav aria-label="Пагинация">
+                <ul class="pagination pagination-sm mb-0">
+                    {% if page_obj.has_previous %}
+                        <li class="page-item">
+                            <a
+                                class="page-link"
+                                href="?page={{ page_obj.previous_page_number }}&page_size={{ page_size }}&date_from={{ filters.date_from }}&date_to={{ filters.date_to }}&status={{ filters.status }}&type={{ filters.type }}&category={{ filters.category }}&subcategory={{ filters.subcategory }}"
+                            >
+                                ‹
+                            </a>
+                        </li>
+                    {% else %}
+                        <li class="page-item disabled">
+                            <span class="page-link">‹</span>
+                        </li>
+                    {% endif %}
+
+                    {% for page_number in paginator.page_range %}
+                        {% if page_number == page_obj.number %}
+                            <li class="page-item active">
+                                <span class="page-link">{{ page_number }}</span>
+                            </li>
+                        {% elif page_number >= page_obj.number|add:"-2" and page_number <= page_obj.number|add:"2" %}
+                            <li class="page-item">
+                                <a
+                                    class="page-link"
+                                    href="?page={{ page_number }}&page_size={{ page_size }}&date_from={{ filters.date_from }}&date_to={{ filters.date_to }}&status={{ filters.status }}&type={{ filters.type }}&category={{ filters.category }}&subcategory={{ filters.subcategory }}"
+                                >
+                                    {{ page_number }}
+                                </a>
+                            </li>
+                        {% endif %}
+                    {% endfor %}
+
+                    {% if page_obj.has_next %}
+                        <li class="page-item">
+                            <a
+                                class="page-link"
+                                href="?page={{ page_obj.next_page_number }}&page_size={{ page_size }}&date_from={{ filters.date_from }}&date_to={{ filters.date_to }}&status={{ filters.status }}&type={{ filters.type }}&category={{ filters.category }}&subcategory={{ filters.subcategory }}"
+                            >
+                                ›
+                            </a>
+                        </li>
+                    {% else %}
+                        <li class="page-item disabled">
+                            <span class="page-link">›</span>
+                        </li>
+                    {% endif %}
+                </ul>
+            </nav>
+        {% endif %}
     </div>
 </section>
 {% endblock %}

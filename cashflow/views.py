@@ -1,9 +1,12 @@
+from django.http import JsonResponse
 from django.contrib.auth import login, logout
 from django.contrib.auth.decorators import login_required, user_passes_test
 from django.contrib.auth.forms import UserCreationForm
+from django.core.paginator import Paginator
 from django.db.models import Sum
 from django.shortcuts import redirect, render
 
+from .forms import CashFlowRecordForm
 from .models import (
     CashFlowRecord,
     Category,
@@ -59,6 +62,7 @@ def record_list(request):
     if subcategory_id:
         records = records.filter(subcategory_id=subcategory_id)
 
+    total_records = records.count()
     total_amount = records.aggregate(total=Sum("amount"))["total"] or 0
 
     used_categories_count = (
@@ -66,8 +70,21 @@ def record_list(request):
     )
     used_subcategories_count = records.values("subcategory_id").distinct().count()
 
+    page_size = request.GET.get("page_size", "10")
+
+    if page_size not in {"10", "25", "50"}:
+        page_size = "10"
+
+    paginator = Paginator(records, int(page_size))
+    page_number = request.GET.get("page")
+    page_obj = paginator.get_page(page_number)
+
     context = {
-        "records": records,
+        "records": page_obj,
+        "page_obj": page_obj,
+        "paginator": paginator,
+        "total_records": total_records,
+        "page_size": page_size,
         "total_amount": total_amount,
         "used_categories_count": used_categories_count,
         "used_subcategories_count": used_subcategories_count,
@@ -85,10 +102,79 @@ def record_list(request):
             "type": type_id or "",
             "category": category_id or "",
             "subcategory": subcategory_id or "",
+            "page_size": page_size,
         },
     }
 
     return render(request, "cashflow/record_list.html", context)
+
+
+@login_required
+def record_create(request):
+    if request.method == "POST":
+        form = CashFlowRecordForm(request.POST)
+
+        if form.is_valid():
+            record = form.save(commit=False)
+            record.user = request.user
+            record.save()
+            return redirect("cashflow:record_list")
+    else:
+        form = CashFlowRecordForm()
+
+    return render(
+        request,
+        "cashflow/record_form.html",
+        {
+            "form": form,
+        },
+    )
+
+
+@login_required
+def category_options(request):
+    type_id = request.GET.get("type_id")
+
+    categories = Category.objects.none()
+
+    if type_id:
+        categories = Category.objects.filter(type_id=type_id).order_by("name")
+
+    return JsonResponse(
+        {
+            "items": [
+                {
+                    "id": str(category.id),
+                    "name": category.name,
+                }
+                for category in categories
+            ],
+        },
+    )
+
+
+@login_required
+def subcategory_options(request):
+    category_id = request.GET.get("category_id")
+
+    subcategories = Subcategory.objects.none()
+
+    if category_id:
+        subcategories = Subcategory.objects.filter(
+            category_id=category_id,
+        ).order_by("name")
+
+    return JsonResponse(
+        {
+            "items": [
+                {
+                    "id": str(subcategory.id),
+                    "name": subcategory.name,
+                }
+                for subcategory in subcategories
+            ],
+        },
+    )
 
 
 @user_passes_test(is_staff_user, login_url="cashflow:login")
