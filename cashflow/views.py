@@ -1,3 +1,154 @@
-from django.shortcuts import render
+from django.contrib.auth import login, logout
+from django.contrib.auth.decorators import login_required, user_passes_test
+from django.contrib.auth.forms import UserCreationForm
+from django.db.models import Sum
+from django.shortcuts import redirect, render
 
-# Create your views here.
+from .models import (
+    CashFlowRecord,
+    Category,
+    Status,
+    Subcategory,
+    TransactionType,
+)
+
+
+def is_staff_user(user):
+    return user.is_staff or user.is_superuser
+
+
+@login_required
+def home(request):
+    if request.user.is_staff or request.user.is_superuser:
+        return redirect("cashflow:admin_dashboard")
+
+    return redirect("cashflow:record_list")
+
+
+@login_required
+def record_list(request):
+    records = CashFlowRecord.objects.filter(user=request.user).select_related(
+        "status",
+        "subcategory",
+        "subcategory__category",
+        "subcategory__category__type",
+    )
+
+    date_from = request.GET.get("date_from")
+    date_to = request.GET.get("date_to")
+    status_id = request.GET.get("status")
+    type_id = request.GET.get("type")
+    category_id = request.GET.get("category")
+    subcategory_id = request.GET.get("subcategory")
+
+    if date_from:
+        records = records.filter(operation_date__gte=date_from)
+
+    if date_to:
+        records = records.filter(operation_date__lte=date_to)
+
+    if status_id:
+        records = records.filter(status_id=status_id)
+
+    if type_id:
+        records = records.filter(subcategory__category__type_id=type_id)
+
+    if category_id:
+        records = records.filter(subcategory__category_id=category_id)
+
+    if subcategory_id:
+        records = records.filter(subcategory_id=subcategory_id)
+
+    total_amount = records.aggregate(total=Sum("amount"))["total"] or 0
+
+    used_categories_count = (
+        records.values("subcategory__category_id").distinct().count()
+    )
+    used_subcategories_count = records.values("subcategory_id").distinct().count()
+
+    context = {
+        "records": records,
+        "total_amount": total_amount,
+        "used_categories_count": used_categories_count,
+        "used_subcategories_count": used_subcategories_count,
+        "statuses": Status.objects.all(),
+        "types": TransactionType.objects.all(),
+        "categories": Category.objects.select_related("type"),
+        "subcategories": Subcategory.objects.select_related(
+            "category",
+            "category__type",
+        ),
+        "filters": {
+            "date_from": date_from or "",
+            "date_to": date_to or "",
+            "status": status_id or "",
+            "type": type_id or "",
+            "category": category_id or "",
+            "subcategory": subcategory_id or "",
+        },
+    }
+
+    return render(request, "cashflow/record_list.html", context)
+
+
+@user_passes_test(is_staff_user, login_url="cashflow:login")
+def admin_dashboard(request):
+    records = CashFlowRecord.objects.select_related(
+        "user",
+        "status",
+        "subcategory",
+        "subcategory__category",
+        "subcategory__category__type",
+    )
+
+    total_amount = records.aggregate(total=Sum("amount"))["total"] or 0
+
+    statuses_count = Status.objects.count()
+    types_count = TransactionType.objects.count()
+    categories_count = Category.objects.count()
+    subcategories_count = Subcategory.objects.count()
+
+    context = {
+        "records_count": records.count(),
+        "total_amount": total_amount,
+        "users_count": records.values("user_id").distinct().count(),
+        "statuses_count": statuses_count,
+        "types_count": types_count,
+        "categories_count": categories_count,
+        "subcategories_count": subcategories_count,
+        "dictionaries_count": (
+            statuses_count + types_count + categories_count + subcategories_count
+        ),
+        "latest_records": records[:8],
+    }
+
+    return render(request, "cashflow/admin_dashboard.html", context)
+
+
+def register(request):
+    if request.user.is_authenticated:
+        return redirect("cashflow:record_list")
+
+    if request.method == "POST":
+        form = UserCreationForm(request.POST)
+
+        if form.is_valid():
+            user = form.save()
+            login(request, user)
+            return redirect("cashflow:record_list")
+    else:
+        form = UserCreationForm()
+
+    return render(
+        request,
+        "cashflow/auth/register.html",
+        {
+            "form": form,
+        },
+    )
+
+
+@login_required
+def logout_user(request):
+    logout(request)
+    return redirect("cashflow:login")
