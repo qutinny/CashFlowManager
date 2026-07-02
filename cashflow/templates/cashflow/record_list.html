@@ -1,0 +1,373 @@
+{% extends "cashflow/base.html" %}
+
+{% block title %}Мои операции{% endblock %}
+
+{% block content %}
+<section class="page-header">
+    <div>
+        <h1 class="page-title">Мои операции</h1>
+        <p class="page-subtitle">
+            Учет и просмотр ваших денежных средств — все операции в одном месте.
+        </p>
+    </div>
+
+    <a class="btn btn-primary btn-lg disabled" href="#">
+        + Добавить операцию
+    </a>
+</section>
+
+<section class="stats-grid">
+    <article class="stat-card">
+        <span class="stat-icon">
+            <svg viewBox="0 0 24 24" fill="none">
+                <path
+                    d="M8 6h12"
+                    stroke="currentColor"
+                    stroke-width="2"
+                    stroke-linecap="round"
+                />
+                <path
+                    d="M8 12h12"
+                    stroke="currentColor"
+                    stroke-width="2"
+                    stroke-linecap="round"
+                />
+                <path
+                    d="M8 18h12"
+                    stroke="currentColor"
+                    stroke-width="2"
+                    stroke-linecap="round"
+                />
+                <path
+                    d="M4 6h.01M4 12h.01M4 18h.01"
+                    stroke="currentColor"
+                    stroke-width="3"
+                    stroke-linecap="round"
+                />
+            </svg>
+        </span>
+        <div>
+            <div class="stat-title">Всего записей</div>
+            <div class="stat-value">{{ records|length }}</div>
+            <div class="stat-note">За выбранный период</div>
+        </div>
+    </article>
+
+    <article class="stat-card">
+        <span class="stat-icon">
+            <svg viewBox="0 0 24 24" fill="none">
+                <path
+                    d="M4 8h16a2 2 0 0 1 2 2v8a2 2 0 0 1-2 2H4a2 2 0 0 1-2-2V8Z"
+                    stroke="currentColor"
+                    stroke-width="2"
+                />
+                <path
+                    d="M18 14h.01"
+                    stroke="currentColor"
+                    stroke-width="3"
+                    stroke-linecap="round"
+                />
+                <path
+                    d="M4 8V6a2 2 0 0 1 2-2h12"
+                    stroke="currentColor"
+                    stroke-width="2"
+                    stroke-linecap="round"
+                />
+            </svg>
+        </span>
+        <div>
+            <div class="stat-title">Сумма записей</div>
+            <div class="stat-value">{{ total_amount|default:"0,00" }} ₽</div>
+            <div class="stat-note">За выбранный период</div>
+        </div>
+    </article>
+
+    <article class="stat-card">
+        <span class="stat-icon">
+            <svg viewBox="0 0 24 24" fill="none">
+                <path
+                    d="M20 12 12 20 4 12l8-8 8 8Z"
+                    stroke="currentColor"
+                    stroke-width="2"
+                    stroke-linejoin="round"
+                />
+                <path
+                    d="M12 8h.01"
+                    stroke="currentColor"
+                    stroke-width="3"
+                    stroke-linecap="round"
+                />
+            </svg>
+        </span>
+        <div>
+            <div class="stat-title">Категорий</div>
+            <div class="stat-value">{{ used_categories_count }}</div>
+            <div class="stat-note">Используется в записях</div>
+        </div>
+    </article>
+
+    <article class="stat-card">
+        <span class="stat-icon">
+            <svg viewBox="0 0 24 24" fill="none">
+                <path
+                    d="M3 7a2 2 0 0 1 2-2h5l2 2h7a2 2 0 0 1 2 2v8a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2V7Z"
+                    stroke="currentColor"
+                    stroke-width="2"
+                />
+            </svg>
+        </span>
+        <div>
+            <div class="stat-title">Подкатегорий</div>
+            <div class="stat-value">{{ used_subcategories_count }}</div>
+            <div class="stat-note">Используется в записях</div>
+        </div>
+    </article>
+</section>
+
+<section class="card filter-card">
+    <div class="card-body p-4">
+        <h2 class="section-title mb-4">
+            <svg viewBox="0 0 24 24" fill="none">
+                <path
+                    d="M3 5h18l-7 8v5l-4 2v-7L3 5Z"
+                    stroke="currentColor"
+                    stroke-width="2"
+                    stroke-linejoin="round"
+                />
+            </svg>
+            Фильтры
+        </h2>
+
+        <form method="get">
+            <div class="row g-3">
+                <div class="col-md-6 col-xl-2">
+                    <label class="form-label" for="date_from">Дата от</label>
+                    <input
+                        type="date"
+                        class="form-control"
+                        id="date_from"
+                        name="date_from"
+                        value="{{ filters.date_from }}"
+                    >
+                </div>
+
+                <div class="col-md-6 col-xl-2">
+                    <label class="form-label" for="date_to">Дата до</label>
+                    <input
+                        type="date"
+                        class="form-control"
+                        id="date_to"
+                        name="date_to"
+                        value="{{ filters.date_to }}"
+                    >
+                </div>
+
+                <div class="col-md-6 col-xl-2">
+                    <label class="form-label" for="status">Статус</label>
+                    <select class="form-select" id="status" name="status">
+                        <option value="">Все</option>
+                        {% for status in statuses %}
+                            <option
+                                value="{{ status.id }}"
+                                {% if filters.status == status.id|stringformat:"s" %}selected{% endif %}
+                            >
+                                {{ status.name }}
+                            </option>
+                        {% endfor %}
+                    </select>
+                </div>
+
+                <div class="col-md-6 col-xl-2">
+                    <label class="form-label" for="type">Тип</label>
+                    <select class="form-select" id="type" name="type">
+                        <option value="">Все</option>
+                        {% for type in types %}
+                            <option
+                                value="{{ type.id }}"
+                                {% if filters.type == type.id|stringformat:"s" %}selected{% endif %}
+                            >
+                                {{ type.name }}
+                            </option>
+                        {% endfor %}
+                    </select>
+                </div>
+
+                <div class="col-md-6 col-xl-2">
+                    <label class="form-label" for="category">Категория</label>
+                    <select class="form-select" id="category" name="category">
+                        <option value="">Все</option>
+                        {% for category in categories %}
+                            <option
+                                value="{{ category.id }}"
+                                {% if filters.category == category.id|stringformat:"s" %}selected{% endif %}
+                            >
+                                {{ category.name }}
+                            </option>
+                        {% endfor %}
+                    </select>
+                </div>
+
+                <div class="col-md-6 col-xl-2">
+                    <label class="form-label" for="subcategory">Подкатегория</label>
+                    <select class="form-select" id="subcategory" name="subcategory">
+                        <option value="">Все</option>
+                        {% for subcategory in subcategories %}
+                            <option
+                                value="{{ subcategory.id }}"
+                                {% if filters.subcategory == subcategory.id|stringformat:"s" %}selected{% endif %}
+                            >
+                                {{ subcategory.name }}
+                            </option>
+                        {% endfor %}
+                    </select>
+                </div>
+            </div>
+
+            <div class="d-flex gap-2 mt-4">
+                <button type="submit" class="btn btn-primary px-4">
+                    Применить
+                </button>
+
+                <a href="{% url 'cashflow:record_list' %}" class="btn btn-outline-secondary px-4">
+                    Сбросить
+                </a>
+            </div>
+        </form>
+    </div>
+</section>
+
+<section class="card table-card">
+    <div class="card-header d-flex justify-content-between align-items-center">
+        <h2 class="section-title">Список операций</h2>
+
+        <div class="d-flex gap-3 align-items-center">
+            <span class="text-muted small">Найдено: {{ records|length }}</span>
+            <button class="btn btn-outline-secondary btn-sm" type="button">
+                Экспорт
+            </button>
+        </div>
+    </div>
+
+    <div class="table-responsive">
+        <table class="table align-middle">
+            <thead>
+            <tr>
+                <th style="width: 44px;">
+                    <input class="form-check-input" type="checkbox" aria-label="Выбрать все">
+                </th>
+                <th>Дата</th>
+                <th>Статус</th>
+                <th>Тип</th>
+                <th>Категория</th>
+                <th>Подкатегория</th>
+                <th class="text-end">Сумма</th>
+                <th>Комментарий</th>
+                <th style="width: 52px;"></th>
+            </tr>
+            </thead>
+            <tbody>
+            {% for record in records %}
+                <tr>
+                    <td>
+                        <input class="form-check-input" type="checkbox" aria-label="Выбрать операцию">
+                    </td>
+                    <td>{{ record.operation_date|date:"d.m.Y" }}</td>
+                    <td>
+                        <span class="status-pill">{{ record.status.name }}</span>
+                    </td>
+                    <td>{{ record.type.name }}</td>
+                    <td>{{ record.category.name }}</td>
+                    <td>{{ record.subcategory.name }}</td>
+                    <td class="amount-cell">{{ record.amount }} ₽</td>
+                    <td class="comment-cell">{{ record.comment|default:"—" }}</td>
+                    <td class="text-end">
+                        <div class="dropdown">
+                            <button
+                                class="actions-button"
+                                type="button"
+                                data-bs-toggle="dropdown"
+                                aria-expanded="false"
+                                aria-label="Действия"
+                            >
+                                <svg width="18" height="18" viewBox="0 0 24 24" fill="none">
+                                    <path
+                                        d="M12 6h.01M12 12h.01M12 18h.01"
+                                        stroke="currentColor"
+                                        stroke-width="3"
+                                        stroke-linecap="round"
+                                    />
+                                </svg>
+                            </button>
+
+                            <ul class="dropdown-menu dropdown-menu-end">
+                                <li>
+                                    <a class="dropdown-item" href="#">
+                                        Подробнее
+                                    </a>
+                                </li>
+                                <li>
+                                    <a class="dropdown-item" href="#">
+                                        Редактировать
+                                    </a>
+                                </li>
+                                <li>
+                                    <a class="dropdown-item text-danger" href="#">
+                                        Удалить
+                                    </a>
+                                </li>
+                            </ul>
+                        </div>
+                    </td>
+                </tr>
+            {% empty %}
+                <tr>
+                    <td colspan="9">
+                        <div class="empty-state">
+                            <div class="h5 mb-2">Операций пока нет</div>
+                            <div>После добавления записей они появятся в этой таблице.</div>
+                        </div>
+                    </td>
+                </tr>
+            {% endfor %}
+            </tbody>
+        </table>
+    </div>
+
+    <div class="table-footer">
+        <div class="d-flex align-items-center gap-2">
+            <span class="text-muted small">Показывать по:</span>
+            <select class="form-select form-select-sm" style="width: 76px;">
+                <option>10</option>
+                <option>25</option>
+                <option>50</option>
+            </select>
+        </div>
+
+        <nav aria-label="Пагинация">
+            <ul class="pagination pagination-sm mb-0">
+                <li class="page-item disabled">
+                    <span class="page-link">‹</span>
+                </li>
+                <li class="page-item active">
+                    <span class="page-link">1</span>
+                </li>
+                <li class="page-item">
+                    <a class="page-link" href="#">2</a>
+                </li>
+                <li class="page-item">
+                    <a class="page-link" href="#">3</a>
+                </li>
+                <li class="page-item disabled">
+                    <span class="page-link">…</span>
+                </li>
+                <li class="page-item">
+                    <a class="page-link" href="#">13</a>
+                </li>
+                <li class="page-item">
+                    <a class="page-link" href="#">›</a>
+                </li>
+            </ul>
+        </nav>
+    </div>
+</section>
+{% endblock %}
