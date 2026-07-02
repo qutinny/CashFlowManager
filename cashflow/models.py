@@ -1,3 +1,4 @@
+import uuid
 from decimal import Decimal
 
 from django.conf import settings
@@ -8,10 +9,18 @@ from django.utils import timezone
 
 
 class TimeStampedModel(models.Model):
+    id = models.UUIDField(
+        primary_key=True,
+        default=uuid.uuid4,
+        editable=False,
+        verbose_name="id",
+    )
+
     created_at = models.DateTimeField(
         auto_now_add=True,
         verbose_name="создано",
     )
+
     updated_at = models.DateTimeField(
         auto_now=True,
         verbose_name="обновлено",
@@ -171,6 +180,4 @@ class CashFlowRecord(TimeStampedModel):
         super().clean()
 
         if self.amount is not None and self.amount <= 0:
-            raise ValidationError({
-                "amount": "Сумма должна быть больше нуля."
-            })
+            raise ValidationError({"amount": "Сумма должна быть больше нуля."})
