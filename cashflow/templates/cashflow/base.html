@@ -164,6 +164,40 @@
                 min-height: 100vh;
             }
 
+            body.sidebar-collapsed .app-sidebar {
+                width: 82px;
+            }
+
+            body.sidebar-collapsed .app-main {
+                margin-left: 82px;
+            }
+
+            body.sidebar-collapsed .app-logo-text,
+            body.sidebar-collapsed .sidebar-link-text {
+                display: none;
+            }
+
+            body.sidebar-collapsed .app-logo {
+                justify-content: center;
+                padding: 0;
+            }
+
+            body.sidebar-collapsed .sidebar-link {
+                justify-content: center;
+                padding-left: 0;
+                padding-right: 0;
+            }
+
+            body.sidebar-collapsed .sidebar-footer {
+                left: 14px;
+                right: 14px;
+            }
+
+            .app-sidebar,
+            .app-main {
+                transition: 0.18s ease;
+            }
+
             .topbar {
                 height: 72px;
                 background: rgba(255, 255, 255, 0.86);
@@ -525,7 +559,7 @@
                 <nav class="sidebar-nav">
                     {% if request.user.is_staff or request.user.is_superuser %}
                     <a
-                        class="sidebar-link active"
+                        class="sidebar-link {% if request.resolver_match.url_name == 'record_list' %}active{% endif %}"
                         href="{% url 'cashflow:admin_dashboard' %}"
                     >
                         <svg viewBox="0 0 24 24" fill="none">
@@ -566,7 +600,7 @@
                                 stroke-linecap="round"
                             />
                         </svg>
-                        Операции
+                        <span >Операции</span>
                     </a>
 
                     <a class="sidebar-link" href="/admin/cashflow/category/">
@@ -584,7 +618,7 @@
                                 stroke-linecap="round"
                             />
                         </svg>
-                        Категории
+                        <span class="sidebar-link-text">Категории</span>
                     </a>
 
                     <a class="sidebar-link" href="/admin/cashflow/subcategory/">
@@ -595,7 +629,7 @@
                                 stroke-width="2"
                             />
                         </svg>
-                        Подкатегории
+                        <span class="sidebar-link-text">Подкатегории</span>
                     </a>
 
                     <a
@@ -622,7 +656,7 @@
                                 stroke-linecap="round"
                             />
                         </svg>
-                        Типы
+                        <span class="sidebar-link-text">Типы</span>
                     </a>
 
                     <a class="sidebar-link" href="/admin/cashflow/status/">
@@ -640,11 +674,11 @@
                                 stroke-linecap="round"
                             />
                         </svg>
-                        Статусы
+                        <span class="sidebar-link-text">Статусы</span>
                     </a>
                     {% else %}
                     <a
-                        class="sidebar-link active"
+                        class="sidebar-link {% if request.resolver_match.url_name == 'record_list' %}active{% endif %}"
                         href="{% url 'cashflow:record_list' %}"
                     >
                         <svg viewBox="0 0 24 24" fill="none">
@@ -685,10 +719,10 @@
                                 stroke-linecap="round"
                             />
                         </svg>
-                        Операции
+                        <span class="sidebar-link-text">Операции</span>
                     </a>
 
-                    <a class="sidebar-link" href="#">
+                    <a class="sidebar-link {% if request.resolver_match.url_name == 'profile' %}active{% endif %}" href="{% url 'cashflow:profile' %}">
                         <svg viewBox="0 0 24 24" fill="none">
                             <path
                                 d="M20 21a8 8 0 0 0-16 0"
@@ -702,7 +736,7 @@
                                 stroke-width="2"
                             />
                         </svg>
-                        Профиль
+                        <span class="sidebar-link-text">Профиль</span>
                     </a>
                     {% endif %}
                 </nav>
@@ -732,7 +766,7 @@
                                     stroke-linecap="round"
                                 />
                             </svg>
-                            Выйти
+                            <span class="sidebar-link-text">Выйти</span>
                         </button>
                     </form>
                 </div>
@@ -743,7 +777,8 @@
                     <button
                         class="burger-button"
                         type="button"
-                        aria-label="Открыть меню"
+                        id="sidebar-toggle"
+                        aria-label="Свернуть меню"
                     >
                         <svg
                             width="24"
@@ -760,42 +795,65 @@
                         </svg>
                     </button>
 
-                    <a class="user-menu" href="#">
-                        <span class="user-avatar">
+                    <div class="dropdown">
+                        <button
+                            class="user-menu border-0 bg-transparent"
+                            type="button"
+                            data-bs-toggle="dropdown"
+                            aria-expanded="false"
+                        >
+                            <span class="user-avatar">
+                                <svg
+                                    width="20"
+                                    height="20"
+                                    viewBox="0 0 24 24"
+                                    fill="none"
+                                >
+                                    <path
+                                        d="M20 21a8 8 0 0 0-16 0"
+                                        stroke="currentColor"
+                                        stroke-width="2"
+                                        stroke-linecap="round"
+                                    />
+                                    <path
+                                        d="M12 13a5 5 0 1 0 0-10 5 5 0 0 0 0 10Z"
+                                        stroke="currentColor"
+                                        stroke-width="2"
+                                    />
+                                </svg>
+                            </span>
+                            <span>{{ request.user.username }}</span>
                             <svg
-                                width="20"
-                                height="20"
+                                width="16"
+                                height="16"
                                 viewBox="0 0 24 24"
                                 fill="none"
                             >
                                 <path
-                                    d="M20 21a8 8 0 0 0-16 0"
+                                    d="m6 9 6 6 6-6"
                                     stroke="currentColor"
                                     stroke-width="2"
                                     stroke-linecap="round"
                                 />
-                                <path
-                                    d="M12 13a5 5 0 1 0 0-10 5 5 0 0 0 0 10Z"
-                                    stroke="currentColor"
-                                    stroke-width="2"
-                                />
                             </svg>
-                        </span>
-                        <span>{{ request.user.username }}</span>
-                        <svg
-                            width="16"
-                            height="16"
-                            viewBox="0 0 24 24"
-                            fill="none"
-                        >
-                            <path
-                                d="m6 9 6 6 6-6"
-                                stroke="currentColor"
-                                stroke-width="2"
-                                stroke-linecap="round"
-                            />
-                        </svg>
-                    </a>
+                        </button>
+
+                        <ul class="dropdown-menu dropdown-menu-end">
+                            <li>
+                                <a class="dropdown-item" href="{% url 'cashflow:profile' %}">
+                                    <span class="sidebar-link-text">Профиль</span>
+                                </a>
+                            </li>
+                            <li>
+                                <hr class="dropdown-divider">
+                            </li>
+                            <li>
+                                <a class="dropdown-item text-danger" href="{% url 'cashflow:logout' %}">
+                                    Выйти
+                                </a>
+                            </li>
+                        </ul>
+                    </div>
                 </header>
 
                 <main class="content-wrap">
@@ -805,6 +863,16 @@
         </div>
 
         <script src="https://cdn.jsdelivr.net/npm/bootstrap@5.3.3/dist/js/bootstrap.bundle.min.js"></script>
+
+        <script>
+            const sidebarToggle = document.getElementById("sidebar-toggle");
+
+            if (sidebarToggle) {
+                sidebarToggle.addEventListener("click", () => {
+                    document.body.classList.toggle("sidebar-collapsed");
+                });
+            }
+        </script>
 
         {% block extra_js %}{% endblock %}
     </body>
