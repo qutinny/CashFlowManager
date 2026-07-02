@@ -1,0 +1,41 @@
+{% extends "cashflow/base.html" %}
+
+{% block title %}Профиль{% endblock %}
+
+{% block content %}
+<section class="page-header">
+    <div>
+        <h1 class="page-title">Профиль</h1>
+        <p class="page-subtitle">
+            Базовая информация о текущем пользователе.
+        </p>
+    </div>
+</section>
+
+<section class="card">
+    <div class="card-body p-4">
+        <div class="row g-4">
+            <div class="col-md-6 col-xl-4">
+                <div class="text-muted small mb-1">Логин</div>
+                <div class="fw-bold">{{ request.user.username }}</div>
+            </div>
+
+            <div class="col-md-6 col-xl-4">
+                <div class="text-muted small mb-1">Роль</div>
+                <div class="fw-bold">
+                    {% if request.user.is_staff or request.user.is_superuser %}
+                        Администратор
+                    {% else %}
+                        Пользователь
+                    {% endif %}
+                </div>
+            </div>
+
+            <div class="col-md-6 col-xl-4">
+                <div class="text-muted small mb-1">Дата регистрации</div>
+                <div class="fw-bold">{{ request.user.date_joined|date:"d.m.Y H:i" }}</div>
+            </div>
+        </div>
+    </div>
+</section>
+{% endblock %}

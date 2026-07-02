@@ -29,4 +29,5 @@ urlpatterns = [
     path("app/records/create/", views.record_create, name="record_create"),
     path("ajax/categories/", views.category_options, name="category_options"),
     path("ajax/subcategories/", views.subcategory_options, name="subcategory_options"),
+    path("profile/", views.profile, name="profile"),
 ]

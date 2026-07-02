@@ -110,6 +110,11 @@ def record_list(request):
 
 
 @login_required
+def profile(request):
+    return render(request, "cashflow/profile.html")
+
+
+@login_required
 def record_create(request):
     if request.method == "POST":
         form = CashFlowRecordForm(request.POST)
