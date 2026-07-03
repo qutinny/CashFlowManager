@@ -1,13 +1,19 @@
 {% extends "cashflow/base.html" %}
 
-{% block title %}Добавить операцию{% endblock %}
+{% block title %}
+    {% if is_edit %}Редактировать операцию{% else %}Добавить операцию{% endif %}
+{% endblock %}
 
 {% block content %}
 <section class="page-header">
     <div>
-        <h1 class="page-title">Добавить операцию</h1>
+        <h1 class="page-title">{% if is_edit %}Редактировать операцию{% else %}Добавить операцию{% endif %}</h1>
         <p class="page-subtitle">
-            Заполните данные операции. Категории зависят от типа, а подкатегории — от категории.
+            {% if is_edit %}
+                Измените данные операции. Категории зависят от типа, а подкатегории — от категории.
+            {% else %}
+                Заполните данные операции. Категории зависят от типа, а подкатегории — от категории.
+            {% endif %}
         </p>
     </div>
 

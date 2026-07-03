@@ -164,6 +164,56 @@ def record_create(request):
 
 
 @login_required
+def record_edit(request, record_id):
+    record = get_object_or_404(
+        CashFlowRecord,
+        id=record_id,
+        user=request.user,
+    )
+
+    if request.method == "POST":
+        form = CashFlowRecordForm(request.POST, instance=record)
+
+        if form.is_valid():
+            form.save()
+            return redirect("cashflow:record_detail", record_id=record.id)
+    else:
+        form = CashFlowRecordForm(instance=record)
+
+    return render(
+        request,
+        "cashflow/record_form.html",
+        {
+            "form": form,
+            "record": record,
+            "is_edit": True,
+        },
+    )
+
+
+@login_required
+def record_delete(request, record_id):
+    record = get_object_or_404(
+        CashFlowRecord,
+        id=record_id,
+        user=request.user,
+    )
+
+    if request.method == "POST":
+        record.delete()
+        back_url = request.session.get("last_record_list_url", "/app/")
+        return redirect(back_url)
+
+    return render(
+        request,
+        "cashflow/record_confirm_delete.html",
+        {
+            "record": record,
+        },
+    )
+
+
+@login_required
 def category_options(request):
     type_id = request.GET.get("type_id")
 

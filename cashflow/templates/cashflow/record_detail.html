@@ -11,9 +11,19 @@
         </p>
     </div>
 
-    <a class="btn btn-outline-secondary btn-lg" href="{{ back_url }}">
-        Назад к списку
-    </a>
+    <div class="d-flex gap-2">
+        <a class="btn btn-outline-secondary btn-lg" href="{{ back_url }}">
+            Назад к списку
+        </a>
+
+        <a class="btn btn-primary btn-lg" href="{% url 'cashflow:record_edit' record.id %}">
+            Редактировать
+        </a>
+
+        <a class="btn btn-outline-danger btn-lg" href="{% url 'cashflow:record_delete' record.id %}">
+            Удалить
+        </a>
+    </div>
 </section>
 
 <section class="card">

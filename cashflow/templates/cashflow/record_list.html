@@ -368,12 +368,12 @@
                                 </svg>
                             </a>
 
-                            <button
+                            <a
                                 class="record-action-button"
                                 type="button"
                                 title="Редактировать"
                                 aria-label="Редактировать"
-                                disabled
+                                href="{% url 'cashflow:record_edit' record.id %}"
                             >
                                 <svg viewBox="0 0 24 24" fill="none" aria-hidden="true">
                                     <path
@@ -389,14 +389,14 @@
                                         stroke-linecap="round"
                                     />
                                 </svg>
-                            </button>
+                            </a>
 
-                            <button
+                            <a
                                 class="record-action-button record-action-delete"
                                 type="button"
                                 title="Удалить"
                                 aria-label="Удалить"
-                                disabled
+                                href="{% url 'cashflow:record_delete' record.id %}"
                             >
                                 <svg viewBox="0 0 24 24" fill="none" aria-hidden="true">
                                     <path
@@ -431,7 +431,7 @@
                                         stroke-linecap="round"
                                     />
                                 </svg>
-                            </button>
+                            </a>
                         </div>
                     </td>
                 </tr>

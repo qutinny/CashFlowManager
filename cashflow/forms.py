@@ -87,6 +87,20 @@ class CashFlowRecordForm(forms.ModelForm):
 
         self.fields["subcategory"].queryset = Subcategory.objects.none()
 
+        if self.instance and self.instance.pk:
+            current_subcategory = self.instance.subcategory
+            current_category = current_subcategory.category
+            current_type = current_category.type
+
+            self.fields["type"].initial = current_type
+            self.fields["category"].initial = current_category
+            self.fields["category"].queryset = Category.objects.filter(
+                type=current_type,
+            ).order_by("name")
+            self.fields["subcategory"].queryset = Subcategory.objects.filter(
+                category=current_category,
+            ).order_by("name")
+
         if self.data:
             type_id = self.data.get("type")
             category_id = self.data.get("category")
