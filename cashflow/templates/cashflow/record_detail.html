@@ -1,0 +1,73 @@
+{% extends "cashflow/base.html" %}
+
+{% block title %}Операция от {{ record.operation_date|date:"d.m.Y" }}{% endblock %}
+
+{% block content %}
+<section class="page-header">
+    <div>
+        <h1 class="page-title">Просмотр операции</h1>
+        <p class="page-subtitle">
+            Подробная информация о записи движения денежных средств.
+        </p>
+    </div>
+
+    <a class="btn btn-outline-secondary btn-lg" href="{{ back_url }}">
+        Назад к списку
+    </a>
+</section>
+
+<section class="card">
+    <div class="card-body p-4">
+        <div class="row g-4">
+            <div class="col-md-6 col-xl-3">
+                <div class="text-muted small mb-1">Дата операции</div>
+                <div class="fw-bold">{{ record.operation_date|date:"d.m.Y" }}</div>
+            </div>
+
+            <div class="col-md-6 col-xl-3">
+                <div class="text-muted small mb-1">Статус</div>
+                <div>
+                    <span class="status-pill">{{ record.status.name }}</span>
+                </div>
+            </div>
+
+            <div class="col-md-6 col-xl-3">
+                <div class="text-muted small mb-1">Тип</div>
+                <div class="fw-bold">{{ record.type.name }}</div>
+            </div>
+
+            <div class="col-md-6 col-xl-3">
+                <div class="text-muted small mb-1">Сумма</div>
+                <div class="fw-bold">{{ record.amount }} ₽</div>
+            </div>
+
+            <div class="col-md-6">
+                <div class="text-muted small mb-1">Категория</div>
+                <div class="fw-bold">{{ record.category.name }}</div>
+            </div>
+
+            <div class="col-md-6">
+                <div class="text-muted small mb-1">Подкатегория</div>
+                <div class="fw-bold">{{ record.subcategory.name }}</div>
+            </div>
+
+            <div class="col-12">
+                <div class="text-muted small mb-1">Комментарий</div>
+                <div class="fw-bold">
+                    {{ record.comment|linebreaksbr|default:"—" }}
+                </div>
+            </div>
+
+            <div class="col-md-6 col-xl-3">
+                <div class="text-muted small mb-1">Создана</div>
+                <div class="fw-bold">{{ record.created_at|date:"d.m.Y H:i" }}</div>
+            </div>
+
+            <div class="col-md-6 col-xl-3">
+                <div class="text-muted small mb-1">Обновлена</div>
+                <div class="fw-bold">{{ record.updated_at|date:"d.m.Y H:i" }}</div>
+            </div>
+        </div>
+    </div>
+</section>
+{% endblock %}

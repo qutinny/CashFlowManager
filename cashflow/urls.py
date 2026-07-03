@@ -30,4 +30,5 @@ urlpatterns = [
     path("ajax/categories/", views.category_options, name="category_options"),
     path("ajax/subcategories/", views.subcategory_options, name="subcategory_options"),
     path("profile/", views.profile, name="profile"),
+    path("app/records/<uuid:record_id>/", views.record_detail, name="record_detail"),
 ]

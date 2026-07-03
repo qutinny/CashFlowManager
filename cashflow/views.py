@@ -4,7 +4,7 @@ from django.contrib.auth.decorators import login_required, user_passes_test
 from django.contrib.auth.forms import UserCreationForm
 from django.core.paginator import Paginator
 from django.db.models import Sum
-from django.shortcuts import redirect, render
+from django.shortcuts import get_object_or_404, redirect, render
 
 from .forms import CashFlowRecordForm
 from .models import (
@@ -29,7 +29,34 @@ def home(request):
 
 
 @login_required
+def record_detail(request, record_id):
+    record = get_object_or_404(
+        CashFlowRecord.objects.select_related(
+            "status",
+            "subcategory",
+            "subcategory__category",
+            "subcategory__category__type",
+        ),
+        id=record_id,
+        user=request.user,
+    )
+
+    back_url = request.session.get("last_record_list_url", "/app/")
+
+    return render(
+        request,
+        "cashflow/record_detail.html",
+        {
+            "record": record,
+            "back_url": back_url,
+        },
+    )
+
+
+@login_required
 def record_list(request):
+    request.session["last_record_list_url"] = request.get_full_path()
+
     records = CashFlowRecord.objects.filter(user=request.user).select_related(
         "status",
         "subcategory",

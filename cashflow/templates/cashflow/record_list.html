@@ -262,15 +262,12 @@
                 <th>Подкатегория</th>
                 <th class="text-end">Сумма</th>
                 <th>Комментарий</th>
-                <th style="width: 52px;"></th>
+                <th class="text-end" style="width: 96px;">Действия</th>
             </tr>
             </thead>
             <tbody>
             {% for record in records %}
                 <tr>
-                    <!-- <td>
-                        <input class="form-check-input" type="checkbox" aria-label="Выбрать операцию">
-                    </td> -->
                     <td>{{ record.operation_date|date:"d.m.Y" }}</td>
                     <td>
                         <span class="status-pill">{{ record.status.name }}</span>
@@ -280,42 +277,161 @@
                     <td>{{ record.subcategory.name }}</td>
                     <td class="amount-cell">{{ record.amount }} ₽</td>
                     <td class="comment-cell">{{ record.comment|default:"—" }}</td>
-                    <td class="text-end">
-                        <div class="dropdown">
+                    <!-- <td class="text-end">
+                        <div class="record-actions">
                             <button
-                                class="actions-button"
+                                class="record-action-button"
                                 type="button"
-                                data-bs-toggle="dropdown"
-                                aria-expanded="false"
-                                aria-label="Действия"
+                                title="Редактировать"
+                                aria-label="Редактировать"
+                                disabled
                             >
-                                <svg width="18" height="18" viewBox="0 0 24 24" fill="none">
+                                <svg viewBox="0 0 24 24" fill="none" aria-hidden="true">
                                     <path
-                                        d="M12 6h.01M12 12h.01M12 18h.01"
+                                        d="M4 20h4l10.5-10.5a2.12 2.12 0 0 0-3-3L5.5 17v3Z"
                                         stroke="currentColor"
-                                        stroke-width="3"
+                                        stroke-width="2"
+                                        stroke-linejoin="round"
+                                    />
+                                    <path
+                                        d="m14.5 6.5 3 3"
+                                        stroke="currentColor"
+                                        stroke-width="2"
                                         stroke-linecap="round"
                                     />
                                 </svg>
                             </button>
 
-                            <ul class="dropdown-menu dropdown-menu-end">
-                                <li>
-                                    <button class="dropdown-item" type="button" disabled>
-                                        Подробнее
-                                    </button>
-                                </li>
-                                <li>
-                                    <button class="dropdown-item" type="button" disabled>
-                                        Редактировать
-                                    </button>
-                                </li>
-                                <li>
-                                    <button class="dropdown-item text-danger" type="button" disabled>
-                                        Удалить
-                                    </button>
-                                </li>
-                            </ul>
+                            <button
+                                class="record-action-button record-action-delete"
+                                type="button"
+                                title="Удалить"
+                                aria-label="Удалить"
+                                disabled
+                            >
+                                <svg viewBox="0 0 24 24" fill="none" aria-hidden="true">
+                                    <path
+                                        d="M3 6h18"
+                                        stroke="currentColor"
+                                        stroke-width="2"
+                                        stroke-linecap="round"
+                                    />
+                                    <path
+                                        d="M8 6V4h8v2"
+                                        stroke="currentColor"
+                                        stroke-width="2"
+                                        stroke-linecap="round"
+                                        stroke-linejoin="round"
+                                    />
+                                    <path
+                                        d="M19 6l-1 14H6L5 6"
+                                        stroke="currentColor"
+                                        stroke-width="2"
+                                        stroke-linejoin="round"
+                                    />
+                                    <path
+                                        d="M10 10v6"
+                                        stroke="currentColor"
+                                        stroke-width="2"
+                                        stroke-linecap="round"
+                                    />
+                                    <path
+                                        d="M14 10v6"
+                                        stroke="currentColor"
+                                        stroke-width="2"
+                                        stroke-linecap="round"
+                                    />
+                                </svg>
+                            </button>
+                        </div>
+                    </td> -->
+                    <td class="text-end">
+                        <div class="record-actions">
+                            <a
+                                class="record-action-button"
+                                href="{% url 'cashflow:record_detail' record.id %}"
+                                title="Просмотреть"
+                                aria-label="Просмотреть"
+                            >
+                                <svg viewBox="0 0 24 24" fill="none" aria-hidden="true">
+                                    <path
+                                        d="M2 12s3.5-6 10-6 10 6 10 6-3.5 6-10 6S2 12 2 12Z"
+                                        stroke="currentColor"
+                                        stroke-width="2"
+                                        stroke-linejoin="round"
+                                    />
+                                    <path
+                                        d="M12 15a3 3 0 1 0 0-6 3 3 0 0 0 0 6Z"
+                                        stroke="currentColor"
+                                        stroke-width="2"
+                                    />
+                                </svg>
+                            </a>
+
+                            <button
+                                class="record-action-button"
+                                type="button"
+                                title="Редактировать"
+                                aria-label="Редактировать"
+                                disabled
+                            >
+                                <svg viewBox="0 0 24 24" fill="none" aria-hidden="true">
+                                    <path
+                                        d="M4 20h4l10.5-10.5a2.12 2.12 0 0 0-3-3L5.5 17v3Z"
+                                        stroke="currentColor"
+                                        stroke-width="2"
+                                        stroke-linejoin="round"
+                                    />
+                                    <path
+                                        d="m14.5 6.5 3 3"
+                                        stroke="currentColor"
+                                        stroke-width="2"
+                                        stroke-linecap="round"
+                                    />
+                                </svg>
+                            </button>
+
+                            <button
+                                class="record-action-button record-action-delete"
+                                type="button"
+                                title="Удалить"
+                                aria-label="Удалить"
+                                disabled
+                            >
+                                <svg viewBox="0 0 24 24" fill="none" aria-hidden="true">
+                                    <path
+                                        d="M3 6h18"
+                                        stroke="currentColor"
+                                        stroke-width="2"
+                                        stroke-linecap="round"
+                                    />
+                                    <path
+                                        d="M8 6V4h8v2"
+                                        stroke="currentColor"
+                                        stroke-width="2"
+                                        stroke-linecap="round"
+                                        stroke-linejoin="round"
+                                    />
+                                    <path
+                                        d="M19 6l-1 14H6L5 6"
+                                        stroke="currentColor"
+                                        stroke-width="2"
+                                        stroke-linejoin="round"
+                                    />
+                                    <path
+                                        d="M10 10v6"
+                                        stroke="currentColor"
+                                        stroke-width="2"
+                                        stroke-linecap="round"
+                                    />
+                                    <path
+                                        d="M14 10v6"
+                                        stroke="currentColor"
+                                        stroke-width="2"
+                                        stroke-linecap="round"
+                                    />
+                                </svg>
+                            </button>
                         </div>
                     </td>
                 </tr>

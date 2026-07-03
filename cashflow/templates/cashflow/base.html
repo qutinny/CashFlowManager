@@ -450,6 +450,54 @@
                 background: #eef3fb;
             }
 
+            .record-actions {
+                display: flex;
+                justify-content: flex-end;
+                gap: 8px;
+            }
+
+            .record-action-button {
+                width: 34px;
+                height: 34px;
+                border: 1px solid #d7deea;
+                border-radius: 10px;
+                background: #ffffff;
+                color: #5b6b88;
+                display: inline-flex;
+                align-items: center;
+                justify-content: center;
+                transition: 0.16s ease;
+                cursor: pointer;
+                padding: 0;
+            }
+
+            .record-action-button:hover:not(:disabled) {
+                background: #f5f8ff;
+                border-color: #b8c7e6;
+                color: #2563eb;
+            }
+
+            .record-action-button:disabled {
+                opacity: 0.55;
+                cursor: not-allowed;
+            }
+
+            .record-action-button svg {
+                width: 17px;
+                height: 17px;
+            }
+
+            .record-action-delete {
+                color: #dc3545;
+                border-color: #f1c5cb;
+            }
+
+            .record-action-delete:hover:not(:disabled) {
+                background: #fff5f5;
+                border-color: #e59aa3;
+                color: #c82333;
+            }
+
             .dropdown-menu {
                 border: 1px solid var(--border);
                 border-radius: 12px;
