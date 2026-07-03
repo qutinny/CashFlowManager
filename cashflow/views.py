@@ -1,4 +1,6 @@
-from django.http import JsonResponse
+import csv
+
+from django.http import HttpResponse, JsonResponse
 from django.contrib.auth import login, logout
 from django.contrib.auth.decorators import login_required, user_passes_test
 from django.contrib.auth.forms import UserCreationForm
@@ -22,6 +24,51 @@ def is_staff_user(user):
 
 def get_record_list_back_url(request):
     return request.session.get("last_record_list_url", "/app/")
+
+
+def get_user_filtered_records(request):
+    records = CashFlowRecord.objects.filter(user=request.user).select_related(
+        "status",
+        "subcategory",
+        "subcategory__category",
+        "subcategory__category__type",
+    )
+
+    date_from = request.GET.get("date_from")
+    date_to = request.GET.get("date_to")
+    status_id = request.GET.get("status")
+    type_id = request.GET.get("type")
+    category_id = request.GET.get("category")
+    subcategory_id = request.GET.get("subcategory")
+
+    if date_from:
+        records = records.filter(operation_date__gte=date_from)
+
+    if date_to:
+        records = records.filter(operation_date__lte=date_to)
+
+    if status_id:
+        records = records.filter(status_id=status_id)
+
+    if type_id:
+        records = records.filter(subcategory__category__type_id=type_id)
+
+    if category_id:
+        records = records.filter(subcategory__category_id=category_id)
+
+    if subcategory_id:
+        records = records.filter(subcategory_id=subcategory_id)
+
+    filters = {
+        "date_from": date_from or "",
+        "date_to": date_to or "",
+        "status": status_id or "",
+        "type": type_id or "",
+        "category": category_id or "",
+        "subcategory": subcategory_id or "",
+    }
+
+    return records, filters
 
 
 @login_required
@@ -61,37 +108,7 @@ def record_detail(request, record_id):
 def record_list(request):
     request.session["last_record_list_url"] = request.get_full_path()
 
-    records = CashFlowRecord.objects.filter(user=request.user).select_related(
-        "status",
-        "subcategory",
-        "subcategory__category",
-        "subcategory__category__type",
-    )
-
-    date_from = request.GET.get("date_from")
-    date_to = request.GET.get("date_to")
-    status_id = request.GET.get("status")
-    type_id = request.GET.get("type")
-    category_id = request.GET.get("category")
-    subcategory_id = request.GET.get("subcategory")
-
-    if date_from:
-        records = records.filter(operation_date__gte=date_from)
-
-    if date_to:
-        records = records.filter(operation_date__lte=date_to)
-
-    if status_id:
-        records = records.filter(status_id=status_id)
-
-    if type_id:
-        records = records.filter(subcategory__category__type_id=type_id)
-
-    if category_id:
-        records = records.filter(subcategory__category_id=category_id)
-
-    if subcategory_id:
-        records = records.filter(subcategory_id=subcategory_id)
+    records, filters = get_user_filtered_records(request)
 
     total_records = records.count()
     total_amount = records.aggregate(total=Sum("amount"))["total"] or 0
@@ -106,6 +123,7 @@ def record_list(request):
     if page_size not in {"10", "25", "50"}:
         page_size = "10"
 
+    filters["page_size"] = page_size
     paginator = Paginator(records, int(page_size))
     page_number = request.GET.get("page")
     page_obj = paginator.get_page(page_number)
@@ -126,18 +144,51 @@ def record_list(request):
             "category",
             "category__type",
         ),
-        "filters": {
-            "date_from": date_from or "",
-            "date_to": date_to or "",
-            "status": status_id or "",
-            "type": type_id or "",
-            "category": category_id or "",
-            "subcategory": subcategory_id or "",
-            "page_size": page_size,
-        },
+        "filters": filters,
     }
 
     return render(request, "cashflow/record_list.html", context)
+
+
+@login_required
+def record_export(request):
+    records, _ = get_user_filtered_records(request)
+
+    response = HttpResponse(
+        content_type="text/csv; charset=utf-8-sig",
+    )
+    response["Content-Disposition"] = 'attachment; filename="cashflow_records.csv"'
+
+    response.write("\ufeff")
+
+    writer = csv.writer(response, delimiter=";")
+
+    writer.writerow(
+        [
+            "Дата",
+            "Статус",
+            "Тип",
+            "Категория",
+            "Подкатегория",
+            "Сумма",
+            "Комментарий",
+        ],
+    )
+
+    for record in records:
+        writer.writerow(
+            [
+                record.operation_date.strftime("%d.%m.%Y"),
+                record.status.name,
+                record.type.name,
+                record.category.name,
+                record.subcategory.name,
+                record.amount,
+                record.comment,
+            ],
+        )
+
+    return response
 
 
 @login_required

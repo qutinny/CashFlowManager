@@ -242,9 +242,12 @@
 
         <div class="d-flex gap-3 align-items-center">
             <span class="text-muted small">Найдено: {{ total_records }}</span>
-            <button class="btn btn-outline-secondary btn-sm" type="button" disabled>
+            <a
+                class="btn btn-outline-secondary btn-sm"
+                href="{% url 'cashflow:record_export' %}{% if request.GET %}?{{ request.GET.urlencode }}{% endif %}"
+            >
                 Экспорт
-            </button>
+            </a>
         </div>
     </div>
 
