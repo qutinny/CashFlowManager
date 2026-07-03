@@ -36,9 +36,18 @@
                 <div class="col-md-6">
                     <label class="form-label" for="{{ form.role.id_for_label }}">
                         {{ form.role.label }}
+                        {% if form.role.field.required %}
+                            <span class="text-danger">*</span>
+                        {% endif %}
                     </label>
                     {{ form.role }}
-                    {{ form.role.errors }}
+                    {% if form.role.errors %}
+                        <div class="invalid-feedback d-block">
+                            {% for error in form.role.errors %}
+                                <div>{{ error }}</div>
+                            {% endfor %}
+                        </div>
+                    {% endif %}
                 </div>
 
                 <div class="col-md-6 d-flex align-items-end">
@@ -46,8 +55,17 @@
                         {{ form.is_active }}
                         <label class="form-check-label" for="{{ form.is_active.id_for_label }}">
                             {{ form.is_active.label }}
+                            {% if form.is_active.field.required %}
+                                <span class="text-danger">*</span>
+                            {% endif %}
                         </label>
-                        {{ form.is_active.errors }}
+                        {% if form.is_active.errors %}
+                            <div class="invalid-feedback d-block">
+                                {% for error in form.is_active.errors %}
+                                    <div>{{ error }}</div>
+                                {% endfor %}
+                            </div>
+                        {% endif %}
                     </div>
                 </div>
             </div>

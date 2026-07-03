@@ -37,57 +37,120 @@
                 <div class="col-md-6 col-xl-3">
                     <label class="form-label" for="{{ form.operation_date.id_for_label }}">
                         {{ form.operation_date.label }}
+                        {% if form.operation_date.field.required %}
+                            <span class="text-danger">*</span>
+                        {% endif %}
                     </label>
                     {{ form.operation_date }}
-                    {{ form.operation_date.errors }}
+                    {% if form.operation_date.errors %}
+                        <div class="invalid-feedback d-block">
+                            {% for error in form.operation_date.errors %}
+                                <div>{{ error }}</div>
+                            {% endfor %}
+                        </div>
+                    {% endif %}
                 </div>
 
                 <div class="col-md-6 col-xl-3">
                     <label class="form-label" for="{{ form.status.id_for_label }}">
                         {{ form.status.label }}
+                        {% if form.status.field.required %}
+                            <span class="text-danger">*</span>
+                        {% endif %}
                     </label>
                     {{ form.status }}
-                    {{ form.status.errors }}
+                    {% if form.status.errors %}
+                        <div class="invalid-feedback d-block">
+                            {% for error in form.status.errors %}
+                                <div>{{ error }}</div>
+                            {% endfor %}
+                        </div>
+                    {% endif %}
                 </div>
 
                 <div class="col-md-6 col-xl-3">
                     <label class="form-label" for="{{ form.type.id_for_label }}">
                         {{ form.type.label }}
+                        {% if form.type.field.required %}
+                            <span class="text-danger">*</span>
+                        {% endif %}
                     </label>
                     {{ form.type }}
-                    {{ form.type.errors }}
+                    {% if form.type.errors %}
+                        <div class="invalid-feedback d-block">
+                            {% for error in form.type.errors %}
+                                <div>{{ error }}</div>
+                            {% endfor %}
+                        </div>
+                    {% endif %}
                 </div>
 
                 <div class="col-md-6 col-xl-3">
                     <label class="form-label" for="{{ form.amount.id_for_label }}">
                         {{ form.amount.label }}
+                        {% if form.amount.field.required %}
+                            <span class="text-danger">*</span>
+                        {% endif %}
                     </label>
                     {{ form.amount }}
-                    {{ form.amount.errors }}
+                    {% if form.amount.errors %}
+                        <div class="invalid-feedback d-block">
+                            {% for error in form.amount.errors %}
+                                <div>{{ error }}</div>
+                            {% endfor %}
+                        </div>
+                    {% endif %}
                 </div>
 
                 <div class="col-md-6">
                     <label class="form-label" for="{{ form.category.id_for_label }}">
                         {{ form.category.label }}
+                        {% if form.category.field.required %}
+                            <span class="text-danger">*</span>
+                        {% endif %}
                     </label>
                     {{ form.category }}
-                    {{ form.category.errors }}
+                    {% if form.category.errors %}
+                        <div class="invalid-feedback d-block">
+                            {% for error in form.category.errors %}
+                                <div>{{ error }}</div>
+                            {% endfor %}
+                        </div>
+                    {% endif %}
                 </div>
 
                 <div class="col-md-6">
                     <label class="form-label" for="{{ form.subcategory.id_for_label }}">
                         {{ form.subcategory.label }}
+                        {% if form.subcategory.field.required %}
+                            <span class="text-danger">*</span>
+                        {% endif %}
                     </label>
                     {{ form.subcategory }}
-                    {{ form.subcategory.errors }}
+                    {% if form.subcategory.errors %}
+                        <div class="invalid-feedback d-block">
+                            {% for error in form.subcategory.errors %}
+                                <div>{{ error }}</div>
+                            {% endfor %}
+                        </div>
+                    {% endif %}
                 </div>
 
                 <div class="col-12">
                     <label class="form-label" for="{{ form.comment.id_for_label }}">
                         {{ form.comment.label }}
+                        {% if form.comment.field.required %}
+                            <span class="text-danger">*</span>
+                        {% endif %}
                     </label>
                     {{ form.comment }}
-                    {{ form.comment.errors }}
+                    {% if form.comment.errors %}
+                        <div class="invalid-feedback d-block">
+                            {% for error in form.comment.errors %}
+                                <div>{{ error }}</div>
+                            {% endfor %}
+                        </div>
+                    {% endif %}
                 </div>
             </div>
 

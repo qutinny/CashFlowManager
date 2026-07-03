@@ -1,4 +1,5 @@
 from django import forms
+from django.contrib.auth.forms import AuthenticationForm, UserCreationForm
 from django.utils import timezone
 
 from .models import (
@@ -8,6 +9,67 @@ from .models import (
     Subcategory,
     TransactionType,
 )
+
+
+class RussianAuthenticationForm(AuthenticationForm):
+    error_messages = {
+        "invalid_login": "Пожалуйста, введите правильные логин и пароль.",
+        "inactive": "Этот аккаунт неактивен.",
+    }
+
+    username = forms.CharField(
+        label="Логин",
+        error_messages={
+            "required": "Введите логин.",
+        },
+        widget=forms.TextInput(
+            attrs={
+                "class": "form-control",
+                "autofocus": True,
+            },
+        ),
+    )
+    password = forms.CharField(
+        label="Пароль",
+        strip=False,
+        error_messages={
+            "required": "Введите пароль.",
+        },
+        widget=forms.PasswordInput(attrs={"class": "form-control"}),
+    )
+
+
+class RussianUserCreationForm(UserCreationForm):
+    error_messages = {
+        "password_mismatch": "Пароли не совпадают.",
+    }
+
+    class Meta(UserCreationForm.Meta):
+        labels = {
+            "username": "Логин",
+        }
+        error_messages = {
+            "username": {
+                "required": "Введите логин.",
+                "unique": "Пользователь с таким логином уже существует.",
+            },
+        }
+
+    def __init__(self, *args, **kwargs):
+        super().__init__(*args, **kwargs)
+
+        self.fields["username"].label = "Логин"
+        self.fields["password1"].label = "Пароль"
+        self.fields["password2"].label = "Повторите пароль"
+        self.fields["username"].error_messages["required"] = "Введите логин."
+        self.fields["username"].error_messages["unique"] = (
+            "Пользователь с таким логином уже существует."
+        )
+        self.fields["password1"].error_messages["required"] = "Введите пароль."
+        self.fields["password2"].error_messages["required"] = "Повторите пароль."
+
+        for field in self.fields.values():
+            field.widget.attrs.update({"class": "form-control"})
 
 
 class CashFlowRecordForm(forms.ModelForm):

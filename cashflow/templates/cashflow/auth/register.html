@@ -130,7 +130,7 @@
                 Создайте аккаунт, чтобы вести учет своих операций.
             </p>
 
-            <form method="post">
+            <form method="post" novalidate>
                 {% csrf_token %}
 
                 <div class="mb-3">
@@ -138,17 +138,19 @@
                         class="form-label"
                         for="{{ form.username.id_for_label }}"
                     >
-                        Логин
+                        {{ form.username.label }}
+                        {% if form.username.field.required %}
+                            <span class="text-danger">*</span>
+                        {% endif %}
                     </label>
-                    <input
-                        type="text"
-                        name="{{ form.username.html_name }}"
-                        id="{{ form.username.id_for_label }}"
-                        class="form-control"
-                        value="{{ form.username.value|default:'' }}"
-                        required
-                    />
-                    {{ form.username.errors }}
+                    {{ form.username }}
+                    {% if form.username.errors %}
+                        <div class="invalid-feedback d-block">
+                            {% for error in form.username.errors %}
+                                <div>{{ error }}</div>
+                            {% endfor %}
+                        </div>
+                    {% endif %}
                 </div>
 
                 <div class="mb-3">
@@ -156,16 +158,19 @@
                         class="form-label"
                         for="{{ form.password1.id_for_label }}"
                     >
-                        Пароль
+                        {{ form.password1.label }}
+                        {% if form.password1.field.required %}
+                            <span class="text-danger">*</span>
+                        {% endif %}
                     </label>
-                    <input
-                        type="password"
-                        name="{{ form.password1.html_name }}"
-                        id="{{ form.password1.id_for_label }}"
-                        class="form-control"
-                        required
-                    />
-                    {{ form.password1.errors }}
+                    {{ form.password1 }}
+                    {% if form.password1.errors %}
+                        <div class="invalid-feedback d-block">
+                            {% for error in form.password1.errors %}
+                                <div>{{ error }}</div>
+                            {% endfor %}
+                        </div>
+                    {% endif %}
                 </div>
 
                 <div class="mb-4">
@@ -173,16 +178,19 @@
                         class="form-label"
                         for="{{ form.password2.id_for_label }}"
                     >
-                        Повторите пароль
+                        {{ form.password2.label }}
+                        {% if form.password2.field.required %}
+                            <span class="text-danger">*</span>
+                        {% endif %}
                     </label>
-                    <input
-                        type="password"
-                        name="{{ form.password2.html_name }}"
-                        id="{{ form.password2.id_for_label }}"
-                        class="form-control"
-                        required
-                    />
-                    {{ form.password2.errors }}
+                    {{ form.password2 }}
+                    {% if form.password2.errors %}
+                        <div class="invalid-feedback d-block">
+                            {% for error in form.password2.errors %}
+                                <div>{{ error }}</div>
+                            {% endfor %}
+                        </div>
+                    {% endif %}
                 </div>
 
                 <button type="submit" class="btn btn-primary w-100">

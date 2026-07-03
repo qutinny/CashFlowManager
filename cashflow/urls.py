@@ -1,6 +1,7 @@
 from django.contrib.auth import views as auth_views
 from django.urls import path
 
+from .forms import RussianAuthenticationForm
 from . import views
 
 app_name = "cashflow"
@@ -13,6 +14,7 @@ urlpatterns = [
         "accounts/login/",
         auth_views.LoginView.as_view(
             template_name="cashflow/auth/login.html",
+            authentication_form=RussianAuthenticationForm,
         ),
         name="login",
     ),

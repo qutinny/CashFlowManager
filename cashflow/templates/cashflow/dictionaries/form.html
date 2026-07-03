@@ -30,9 +30,18 @@
                     <div class="col-md-6">
                         <label class="form-label" for="{{ field.id_for_label }}">
                             {{ field.label }}
+                            {% if field.field.required %}
+                                <span class="text-danger">*</span>
+                            {% endif %}
                         </label>
                         {{ field }}
-                        {{ field.errors }}
+                        {% if field.errors %}
+                            <div class="invalid-feedback d-block">
+                                {% for error in field.errors %}
+                                    <div>{{ error }}</div>
+                                {% endfor %}
+                            </div>
+                        {% endif %}
                     </div>
                 {% endfor %}
             </div>

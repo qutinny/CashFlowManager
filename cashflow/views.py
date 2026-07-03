@@ -4,7 +4,6 @@ from django.contrib import messages
 from django.http import HttpResponse, JsonResponse
 from django.contrib.auth import get_user_model, login, logout
 from django.contrib.auth.decorators import login_required, user_passes_test
-from django.contrib.auth.forms import UserCreationForm
 from django.core.paginator import Paginator
 from django.db.models import Count, Sum
 from django.db.models.deletion import ProtectedError
@@ -14,6 +13,7 @@ from django.urls import reverse
 from .forms import (
     CashFlowRecordForm,
     CategoryForm,
+    RussianUserCreationForm,
     StatusForm,
     SubcategoryForm,
     TransactionTypeForm,
@@ -736,14 +736,14 @@ def register(request):
         return redirect("cashflow:record_list")
 
     if request.method == "POST":
-        form = UserCreationForm(request.POST)
+        form = RussianUserCreationForm(request.POST)
 
         if form.is_valid():
             user = form.save()
             login(request, user)
             return redirect("cashflow:record_list")
     else:
-        form = UserCreationForm()
+        form = RussianUserCreationForm()
 
     return render(
         request,
