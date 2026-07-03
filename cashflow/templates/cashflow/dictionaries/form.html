@@ -1,0 +1,118 @@
+{% extends "cashflow/base.html" %}
+
+{% block title %}{{ title }}{% endblock %}
+
+{% block content %}
+<section class="page-header">
+    <div>
+        <h1 class="page-title">{{ title }}</h1>
+        <p class="page-subtitle">{{ subtitle }}</p>
+    </div>
+
+    <a class="btn btn-outline-secondary btn-lg" href="{{ back_url }}">
+        Назад к справочникам
+    </a>
+</section>
+
+<section class="card">
+    <div class="card-body p-4">
+        <form method="post" novalidate>
+            {% csrf_token %}
+
+            {% if form.non_field_errors %}
+                <div class="alert alert-danger">
+                    {{ form.non_field_errors }}
+                </div>
+            {% endif %}
+
+            <div class="row g-4">
+                {% for field in form %}
+                    <div class="col-md-6">
+                        <label class="form-label" for="{{ field.id_for_label }}">
+                            {{ field.label }}
+                            {% if field.field.required %}
+                                <span class="text-danger">*</span>
+                            {% endif %}
+                        </label>
+                        {{ field }}
+                        {% if field.errors %}
+                            <div class="invalid-feedback d-block">
+                                {% for error in field.errors %}
+                                    <div>{{ error }}</div>
+                                {% endfor %}
+                            </div>
+                        {% endif %}
+                    </div>
+                {% endfor %}
+            </div>
+
+            <div class="d-flex gap-2 mt-4">
+                <button type="submit" class="btn btn-primary px-4">
+                    {{ submit_label }}
+                </button>
+
+                <a href="{{ back_url }}" class="btn btn-outline-secondary px-4">
+                    Отмена
+                </a>
+            </div>
+        </form>
+    </div>
+</section>
+{% endblock %}
+
+{% block extra_js %}
+{% if form.type and form.category %}
+<script>
+    const typeSelect = document.getElementById("id_type");
+    const categorySelect = document.getElementById("id_category");
+    const selectedCategory = categorySelect.value;
+
+    function resetCategorySelect() {
+        categorySelect.innerHTML = "";
+        const option = document.createElement("option");
+        option.value = "";
+        option.textContent = "Выберите категорию";
+        categorySelect.appendChild(option);
+    }
+
+    function fillCategorySelect(items, selectedValue) {
+        resetCategorySelect();
+
+        items.forEach((item) => {
+            const option = document.createElement("option");
+            option.value = item.id;
+            option.textContent = item.name;
+
+            if (item.id === selectedValue) {
+                option.selected = true;
+            }
+
+            categorySelect.appendChild(option);
+        });
+    }
+
+    async function loadCategories(typeId, selectedValue = "") {
+        resetCategorySelect();
+
+        if (!typeId) {
+            return;
+        }
+
+        const response = await fetch(
+            `{% url 'cashflow:category_options' %}?type_id=${typeId}`,
+        );
+        const data = await response.json();
+
+        fillCategorySelect(data.items, selectedValue);
+    }
+
+    typeSelect.addEventListener("change", () => {
+        loadCategories(typeSelect.value);
+    });
+
+    if (typeSelect.value && selectedCategory) {
+        loadCategories(typeSelect.value, selectedCategory);
+    }
+</script>
+{% endif %}
+{% endblock %}

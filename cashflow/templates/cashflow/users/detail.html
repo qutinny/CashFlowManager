@@ -1,0 +1,85 @@
+{% extends "cashflow/base.html" %}
+
+{% block title %}Пользователь {{ viewed_user.username }}{% endblock %}
+
+{% block content %}
+<section class="page-header">
+    <div>
+        <h1 class="page-title">Пользователь {{ viewed_user.username }}</h1>
+        <p class="page-subtitle">
+            Просмотр роли, активности и статистики пользователя.
+        </p>
+    </div>
+
+    <div class="d-flex gap-2">
+        <a class="btn btn-outline-secondary btn-lg" href="{% url 'cashflow:user_list' %}">
+            Назад к списку
+        </a>
+        <a class="btn btn-primary btn-lg" href="{% url 'cashflow:user_edit' viewed_user.id %}">
+            Редактировать
+        </a>
+        <a
+            class="btn btn-outline-secondary btn-lg"
+            href="{% url 'admin:auth_user_change' viewed_user.id %}"
+            target="_blank"
+            rel="noopener"
+        >
+            Открыть Django admin
+        </a>
+    </div>
+</section>
+
+<div class="alert alert-info">
+    Пароль пользователя нельзя изменить в этом интерфейсе.
+</div>
+
+<section class="card">
+    <div class="card-body p-4">
+        <div class="row g-4">
+            <div class="col-md-6 col-xl-4">
+                <div class="text-muted small mb-1">Логин</div>
+                <div class="fw-bold">{{ viewed_user.username }}</div>
+            </div>
+
+            <div class="col-md-6 col-xl-4">
+                <div class="text-muted small mb-1">Роль</div>
+                <div class="fw-bold">
+                    {% if viewed_user.is_superuser %}
+                        Суперадминистратор
+                    {% elif viewed_user.is_staff %}
+                        Администратор
+                    {% else %}
+                        Пользователь
+                    {% endif %}
+                </div>
+            </div>
+
+            <div class="col-md-6 col-xl-4">
+                <div class="text-muted small mb-1">Активен</div>
+                <div class="fw-bold">
+                    {% if viewed_user.is_active %}
+                        Активен
+                    {% else %}
+                        Заблокирован
+                    {% endif %}
+                </div>
+            </div>
+
+            <div class="col-md-6 col-xl-4">
+                <div class="text-muted small mb-1">Дата регистрации</div>
+                <div class="fw-bold">{{ viewed_user.date_joined|date:"d.m.Y H:i" }}</div>
+            </div>
+
+            <div class="col-md-6 col-xl-4">
+                <div class="text-muted small mb-1">Последний вход</div>
+                <div class="fw-bold">{{ viewed_user.last_login|date:"d.m.Y H:i"|default:"—" }}</div>
+            </div>
+
+            <div class="col-md-6 col-xl-4">
+                <div class="text-muted small mb-1">Количество операций</div>
+                <div class="fw-bold">{{ records_count }}</div>
+            </div>
+        </div>
+    </div>
+</section>
+{% endblock %}

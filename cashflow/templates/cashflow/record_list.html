@@ -1,0 +1,740 @@
+{% extends "cashflow/base.html" %}
+
+{% block title %}Мои операции{% endblock %}
+
+{% block content %}
+<section class="page-header">
+    <div>
+        <h1 class="page-title">Мои операции</h1>
+        <p class="page-subtitle">
+            Учет и просмотр ваших денежных средств — все операции в одном месте.
+        </p>
+    </div>
+
+    <a class="btn btn-primary btn-lg" href="{% url 'cashflow:record_create' %}">
+        + Добавить операцию
+    </a>
+</section>
+
+{% if request.user.is_staff or request.user.is_superuser %}
+<section class="card border-primary mb-4">
+    <div class="card-body p-4 d-flex flex-column flex-lg-row justify-content-between align-items-lg-center gap-3">
+        <div>
+            <h2 class="section-title mb-2">Администрирование</h2>
+            <p class="mb-0 text-muted">
+                У вас есть права администратора. Для расширенного управления
+                данными доступна стандартная Django admin.
+            </p>
+        </div>
+
+        <a
+            class="btn btn-primary"
+            href="{% url 'admin:index' %}"
+            target="_blank"
+            rel="noopener"
+        >
+            Открыть Django admin
+        </a>
+    </div>
+</section>
+{% endif %}
+
+<section class="stats-grid">
+    <article class="stat-card">
+        <span class="stat-icon">
+            <svg viewBox="0 0 24 24" fill="none">
+                <path
+                    d="M8 6h12"
+                    stroke="currentColor"
+                    stroke-width="2"
+                    stroke-linecap="round"
+                />
+                <path
+                    d="M8 12h12"
+                    stroke="currentColor"
+                    stroke-width="2"
+                    stroke-linecap="round"
+                />
+                <path
+                    d="M8 18h12"
+                    stroke="currentColor"
+                    stroke-width="2"
+                    stroke-linecap="round"
+                />
+                <path
+                    d="M4 6h.01M4 12h.01M4 18h.01"
+                    stroke="currentColor"
+                    stroke-width="3"
+                    stroke-linecap="round"
+                />
+            </svg>
+        </span>
+        <div>
+            <div class="stat-title">Всего записей</div>
+            <div class="stat-value">{{ total_records }}</div>
+            <div class="stat-note">За выбранный период</div>
+        </div>
+    </article>
+
+    <article class="stat-card">
+        <span class="stat-icon">
+            <svg viewBox="0 0 24 24" fill="none">
+                <path
+                    d="M4 8h16a2 2 0 0 1 2 2v8a2 2 0 0 1-2 2H4a2 2 0 0 1-2-2V8Z"
+                    stroke="currentColor"
+                    stroke-width="2"
+                />
+                <path
+                    d="M18 14h.01"
+                    stroke="currentColor"
+                    stroke-width="3"
+                    stroke-linecap="round"
+                />
+                <path
+                    d="M4 8V6a2 2 0 0 1 2-2h12"
+                    stroke="currentColor"
+                    stroke-width="2"
+                    stroke-linecap="round"
+                />
+            </svg>
+        </span>
+        <div>
+            <div class="stat-title">Сумма записей</div>
+            <div class="stat-value">{{ total_amount|default:"0,00" }} ₽</div>
+            <div class="stat-note">За выбранный период</div>
+        </div>
+    </article>
+
+    <article class="stat-card">
+        <span class="stat-icon">
+            <svg viewBox="0 0 24 24" fill="none">
+                <path
+                    d="M20 12 12 20 4 12l8-8 8 8Z"
+                    stroke="currentColor"
+                    stroke-width="2"
+                    stroke-linejoin="round"
+                />
+                <path
+                    d="M12 8h.01"
+                    stroke="currentColor"
+                    stroke-width="3"
+                    stroke-linecap="round"
+                />
+            </svg>
+        </span>
+        <div>
+            <div class="stat-title">Категорий</div>
+            <div class="stat-value">{{ used_categories_count }}</div>
+            <div class="stat-note">Используется в записях</div>
+        </div>
+    </article>
+
+    <article class="stat-card">
+        <span class="stat-icon">
+            <svg viewBox="0 0 24 24" fill="none">
+                <path
+                    d="M3 7a2 2 0 0 1 2-2h5l2 2h7a2 2 0 0 1 2 2v8a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2V7Z"
+                    stroke="currentColor"
+                    stroke-width="2"
+                />
+            </svg>
+        </span>
+        <div>
+            <div class="stat-title">Подкатегорий</div>
+            <div class="stat-value">{{ used_subcategories_count }}</div>
+            <div class="stat-note">Используется в записях</div>
+        </div>
+    </article>
+</section>
+
+<section class="card filter-card">
+    <div class="card-body p-4">
+        <h2 class="section-title mb-4">
+            <svg viewBox="0 0 24 24" fill="none">
+                <path
+                    d="M3 5h18l-7 8v5l-4 2v-7L3 5Z"
+                    stroke="currentColor"
+                    stroke-width="2"
+                    stroke-linejoin="round"
+                />
+            </svg>
+            Фильтры
+        </h2>
+
+        {% if filter_errors %}
+            <div class="alert alert-warning mb-3">
+                {% for error in filter_errors %}
+                    <div>{{ error }}</div>
+                {% endfor %}
+            </div>
+        {% endif %}
+
+        <div class="alert alert-warning mb-3 d-none" id="date-filter-warning">
+            Дата начала не может быть позже даты окончания.
+        </div>
+
+        <form method="get" id="record-filter-form">
+            <div class="row g-3">
+                <div class="col-md-6 col-xl-2">
+                    <label class="form-label" for="date_from">Дата от</label>
+                    <input
+                        type="date"
+                        class="form-control"
+                        id="date_from"
+                        name="date_from"
+                        value="{{ filters.date_from }}"
+                    >
+                </div>
+
+                <div class="col-md-6 col-xl-2">
+                    <label class="form-label" for="date_to">Дата до</label>
+                    <input
+                        type="date"
+                        class="form-control"
+                        id="date_to"
+                        name="date_to"
+                        value="{{ filters.date_to }}"
+                    >
+                </div>
+
+                <div class="col-md-6 col-xl-2">
+                    <label class="form-label" for="status">Статус</label>
+                    <select class="form-select" id="status" name="status">
+                        <option value="">Все</option>
+                        {% for status in statuses %}
+                            <option
+                                value="{{ status.id }}"
+                                {% if filters.status == status.id|stringformat:"s" %}selected{% endif %}
+                            >
+                                {{ status.name }}
+                            </option>
+                        {% endfor %}
+                    </select>
+                </div>
+
+                <div class="col-md-6 col-xl-2">
+                    <label class="form-label" for="type">Тип</label>
+                    <select class="form-select" id="type" name="type">
+                        <option value="">Все</option>
+                        {% for type in available_types %}
+                            <option
+                                value="{{ type.id }}"
+                                {% if filters.type == type.id|stringformat:"s" %}selected{% endif %}
+                            >
+                                {{ type.name }}
+                            </option>
+                        {% endfor %}
+                    </select>
+                </div>
+
+                <div class="col-md-6 col-xl-2">
+                    <label class="form-label" for="category">Категория</label>
+                    <select class="form-select" id="category" name="category">
+                        <option value="">Все</option>
+                        {% for category in available_categories %}
+                            <option
+                                value="{{ category.id }}"
+                                data-type-id="{{ category.type_id }}"
+                                {% if filters.category == category.id|stringformat:"s" %}selected{% endif %}
+                            >
+                                {{ category.name }}
+                            </option>
+                        {% endfor %}
+                    </select>
+                </div>
+
+                <div class="col-md-6 col-xl-2">
+                    <label class="form-label" for="subcategory">Подкатегория</label>
+                    <select class="form-select" id="subcategory" name="subcategory">
+                        <option value="">Все</option>
+                        {% for subcategory in available_subcategories %}
+                            <option
+                                value="{{ subcategory.id }}"
+                                data-category-id="{{ subcategory.category_id }}"
+                                data-type-id="{{ subcategory.category.type_id }}"
+                                {% if filters.subcategory == subcategory.id|stringformat:"s" %}selected{% endif %}
+                            >
+                                {{ subcategory.name }}
+                            </option>
+                        {% endfor %}
+                    </select>
+                </div>
+            </div>
+
+            <div class="d-flex gap-2 mt-4">
+                <button type="submit" class="btn btn-primary px-4">
+                    Применить
+                </button>
+
+                <a href="{% url 'cashflow:record_list' %}" class="btn btn-outline-secondary px-4">
+                    Сбросить
+                </a>
+            </div>
+        </form>
+    </div>
+</section>
+
+<section class="card table-card">
+    <div class="card-header d-flex justify-content-between align-items-center">
+        <h2 class="section-title">Список операций</h2>
+
+        <div class="d-flex gap-3 align-items-center">
+            <span class="text-muted small">Найдено: {{ total_records }}</span>
+            <a
+                class="btn btn-outline-secondary btn-sm"
+                href="{% url 'cashflow:record_export' %}{% if request.GET %}?{{ request.GET.urlencode }}{% endif %}"
+            >
+                Экспорт
+            </a>
+        </div>
+    </div>
+
+    <div class="table-responsive">
+        <table class="table align-middle">
+            <thead>
+            <tr>
+                <!-- <th style="width: 44px;">
+                    <input class="form-check-input" type="checkbox" aria-label="Выбрать все">
+                </th> -->
+                <th>Дата</th>
+                <th>Статус</th>
+                <th>Тип</th>
+                <th>Категория</th>
+                <th>Подкатегория</th>
+                <th class="text-end">Сумма</th>
+                <th>Комментарий</th>
+                <th class="text-end" style="width: 96px;">Действия</th>
+            </tr>
+            </thead>
+            <tbody>
+            {% for record in records %}
+                <tr>
+                    <td>{{ record.operation_date|date:"d.m.Y" }}</td>
+                    <td>
+                        <span class="status-pill">{{ record.status.name }}</span>
+                    </td>
+                    <td>{{ record.type.name }}</td>
+                    <td>{{ record.category.name }}</td>
+                    <td>{{ record.subcategory.name }}</td>
+                    <td class="amount-cell">{{ record.amount }} ₽</td>
+                    <td class="comment-cell">{{ record.comment|default:"—" }}</td>
+                    <!-- <td class="text-end">
+                        <div class="record-actions">
+                            <button
+                                class="record-action-button"
+                                type="button"
+                                title="Редактировать"
+                                aria-label="Редактировать"
+                                disabled
+                            >
+                                <svg viewBox="0 0 24 24" fill="none" aria-hidden="true">
+                                    <path
+                                        d="M4 20h4l10.5-10.5a2.12 2.12 0 0 0-3-3L5.5 17v3Z"
+                                        stroke="currentColor"
+                                        stroke-width="2"
+                                        stroke-linejoin="round"
+                                    />
+                                    <path
+                                        d="m14.5 6.5 3 3"
+                                        stroke="currentColor"
+                                        stroke-width="2"
+                                        stroke-linecap="round"
+                                    />
+                                </svg>
+                            </button>
+
+                            <button
+                                class="record-action-button record-action-delete"
+                                type="button"
+                                title="Удалить"
+                                aria-label="Удалить"
+                                disabled
+                            >
+                                <svg viewBox="0 0 24 24" fill="none" aria-hidden="true">
+                                    <path
+                                        d="M3 6h18"
+                                        stroke="currentColor"
+                                        stroke-width="2"
+                                        stroke-linecap="round"
+                                    />
+                                    <path
+                                        d="M8 6V4h8v2"
+                                        stroke="currentColor"
+                                        stroke-width="2"
+                                        stroke-linecap="round"
+                                        stroke-linejoin="round"
+                                    />
+                                    <path
+                                        d="M19 6l-1 14H6L5 6"
+                                        stroke="currentColor"
+                                        stroke-width="2"
+                                        stroke-linejoin="round"
+                                    />
+                                    <path
+                                        d="M10 10v6"
+                                        stroke="currentColor"
+                                        stroke-width="2"
+                                        stroke-linecap="round"
+                                    />
+                                    <path
+                                        d="M14 10v6"
+                                        stroke="currentColor"
+                                        stroke-width="2"
+                                        stroke-linecap="round"
+                                    />
+                                </svg>
+                            </button>
+                        </div>
+                    </td> -->
+                    <td class="text-end">
+                        <div class="record-actions">
+                            <a
+                                class="record-action-button"
+                                href="{% url 'cashflow:record_detail' record.id %}"
+                                title="Просмотреть"
+                                aria-label="Просмотреть"
+                            >
+                                <svg viewBox="0 0 24 24" fill="none" aria-hidden="true">
+                                    <path
+                                        d="M2 12s3.5-6 10-6 10 6 10 6-3.5 6-10 6S2 12 2 12Z"
+                                        stroke="currentColor"
+                                        stroke-width="2"
+                                        stroke-linejoin="round"
+                                    />
+                                    <path
+                                        d="M12 15a3 3 0 1 0 0-6 3 3 0 0 0 0 6Z"
+                                        stroke="currentColor"
+                                        stroke-width="2"
+                                    />
+                                </svg>
+                            </a>
+
+                            <a
+                                class="record-action-button"
+                                type="button"
+                                title="Редактировать"
+                                aria-label="Редактировать"
+                                href="{% url 'cashflow:record_edit' record.id %}"
+                            >
+                                <svg viewBox="0 0 24 24" fill="none" aria-hidden="true">
+                                    <path
+                                        d="M4 20h4l10.5-10.5a2.12 2.12 0 0 0-3-3L5.5 17v3Z"
+                                        stroke="currentColor"
+                                        stroke-width="2"
+                                        stroke-linejoin="round"
+                                    />
+                                    <path
+                                        d="m14.5 6.5 3 3"
+                                        stroke="currentColor"
+                                        stroke-width="2"
+                                        stroke-linecap="round"
+                                    />
+                                </svg>
+                            </a>
+
+                            <a
+                                class="record-action-button record-action-delete"
+                                type="button"
+                                title="Удалить"
+                                aria-label="Удалить"
+                                href="{% url 'cashflow:record_delete' record.id %}"
+                            >
+                                <svg viewBox="0 0 24 24" fill="none" aria-hidden="true">
+                                    <path
+                                        d="M3 6h18"
+                                        stroke="currentColor"
+                                        stroke-width="2"
+                                        stroke-linecap="round"
+                                    />
+                                    <path
+                                        d="M8 6V4h8v2"
+                                        stroke="currentColor"
+                                        stroke-width="2"
+                                        stroke-linecap="round"
+                                        stroke-linejoin="round"
+                                    />
+                                    <path
+                                        d="M19 6l-1 14H6L5 6"
+                                        stroke="currentColor"
+                                        stroke-width="2"
+                                        stroke-linejoin="round"
+                                    />
+                                    <path
+                                        d="M10 10v6"
+                                        stroke="currentColor"
+                                        stroke-width="2"
+                                        stroke-linecap="round"
+                                    />
+                                    <path
+                                        d="M14 10v6"
+                                        stroke="currentColor"
+                                        stroke-width="2"
+                                        stroke-linecap="round"
+                                    />
+                                </svg>
+                            </a>
+                        </div>
+                    </td>
+                </tr>
+            {% empty %}
+                <tr>
+                    <td colspan="9">
+                        <div class="empty-state">
+                            <div class="h5 mb-2">Операций пока нет</div>
+                            <div>После добавления записей они появятся в этой таблице.</div>
+                        </div>
+                    </td>
+                </tr>
+            {% endfor %}
+            </tbody>
+        </table>
+    </div>
+
+    <div class="table-footer">
+        <form method="get" class="d-flex align-items-center gap-2">
+            <input type="hidden" name="date_from" value="{{ filters.date_from }}">
+            <input type="hidden" name="date_to" value="{{ filters.date_to }}">
+            <input type="hidden" name="status" value="{{ filters.status }}">
+            <input type="hidden" name="type" value="{{ filters.type }}">
+            <input type="hidden" name="category" value="{{ filters.category }}">
+            <input type="hidden" name="subcategory" value="{{ filters.subcategory }}">
+
+            <span class="text-muted small">Показывать по:</span>
+            <select
+                class="form-select form-select-sm"
+                name="page_size"
+                style="width: 76px;"
+                onchange="this.form.submit()"
+            >
+                <option value="10" {% if page_size == "10" %}selected{% endif %}>10</option>
+                <option value="25" {% if page_size == "25" %}selected{% endif %}>25</option>
+                <option value="50" {% if page_size == "50" %}selected{% endif %}>50</option>
+            </select>
+        </form>
+
+        {% if paginator.num_pages > 1 %}
+            <nav aria-label="Пагинация">
+                <ul class="pagination pagination-sm mb-0">
+                    {% if page_obj.has_previous %}
+                        <li class="page-item">
+                            <a
+                                class="page-link"
+                                href="?page={{ page_obj.previous_page_number }}&page_size={{ page_size }}&date_from={{ filters.date_from }}&date_to={{ filters.date_to }}&status={{ filters.status }}&type={{ filters.type }}&category={{ filters.category }}&subcategory={{ filters.subcategory }}"
+                            >
+                                ‹
+                            </a>
+                        </li>
+                    {% else %}
+                        <li class="page-item disabled">
+                            <span class="page-link">‹</span>
+                        </li>
+                    {% endif %}
+
+                    {% for page_number in paginator.page_range %}
+                        {% if page_number == page_obj.number %}
+                            <li class="page-item active">
+                                <span class="page-link">{{ page_number }}</span>
+                            </li>
+                        {% elif page_number >= page_obj.number|add:"-2" and page_number <= page_obj.number|add:"2" %}
+                            <li class="page-item">
+                                <a
+                                    class="page-link"
+                                    href="?page={{ page_number }}&page_size={{ page_size }}&date_from={{ filters.date_from }}&date_to={{ filters.date_to }}&status={{ filters.status }}&type={{ filters.type }}&category={{ filters.category }}&subcategory={{ filters.subcategory }}"
+                                >
+                                    {{ page_number }}
+                                </a>
+                            </li>
+                        {% endif %}
+                    {% endfor %}
+
+                    {% if page_obj.has_next %}
+                        <li class="page-item">
+                            <a
+                                class="page-link"
+                                href="?page={{ page_obj.next_page_number }}&page_size={{ page_size }}&date_from={{ filters.date_from }}&date_to={{ filters.date_to }}&status={{ filters.status }}&type={{ filters.type }}&category={{ filters.category }}&subcategory={{ filters.subcategory }}"
+                            >
+                                ›
+                            </a>
+                        </li>
+                    {% else %}
+                        <li class="page-item disabled">
+                            <span class="page-link">›</span>
+                        </li>
+                    {% endif %}
+                </ul>
+            </nav>
+        {% endif %}
+    </div>
+</section>
+{% endblock %}
+
+{% block extra_js %}
+<script>
+    const filterForm = document.getElementById("record-filter-form");
+    const dateFromInput = document.getElementById("date_from");
+    const dateToInput = document.getElementById("date_to");
+    const dateFilterWarning = document.getElementById("date-filter-warning");
+    const typeSelect = document.getElementById("type");
+    const categorySelect = document.getElementById("category");
+    const subcategorySelect = document.getElementById("subcategory");
+
+    function resetSelect(selectElement, placeholder = "Все") {
+        selectElement.innerHTML = "";
+        const option = document.createElement("option");
+        option.value = "";
+        option.textContent = placeholder;
+        selectElement.appendChild(option);
+    }
+
+    function fillCategorySelect(items, selectedValue = "") {
+        resetSelect(categorySelect);
+
+        items.forEach((item) => {
+            const option = document.createElement("option");
+            option.value = item.id;
+            option.textContent = item.name;
+            option.dataset.typeId = item.type_id;
+
+            if (item.id === selectedValue) {
+                option.selected = true;
+            }
+
+            categorySelect.appendChild(option);
+        });
+    }
+
+    function fillSubcategorySelect(items, selectedValue = "") {
+        resetSelect(subcategorySelect);
+
+        items.forEach((item) => {
+            const option = document.createElement("option");
+            option.value = item.id;
+            option.textContent = item.name;
+            option.dataset.categoryId = item.category_id;
+            option.dataset.typeId = item.type_id;
+
+            if (item.id === selectedValue) {
+                option.selected = true;
+            }
+
+            subcategorySelect.appendChild(option);
+        });
+    }
+
+    async function loadCategories(typeId, selectedValue = "") {
+        const url = new URL("{% url 'cashflow:category_options' %}", window.location.origin);
+
+        if (typeId) {
+            url.searchParams.set("type_id", typeId);
+        }
+
+        const response = await fetch(url);
+        const data = await response.json();
+
+        fillCategorySelect(data.items, selectedValue);
+    }
+
+    async function loadSubcategories({ typeId = "", categoryId = "", selectedValue = "" } = {}) {
+        const url = new URL("{% url 'cashflow:subcategory_options' %}", window.location.origin);
+
+        if (categoryId) {
+            url.searchParams.set("category_id", categoryId);
+        } else if (typeId) {
+            url.searchParams.set("type_id", typeId);
+        }
+
+        const response = await fetch(url);
+        const data = await response.json();
+
+        fillSubcategorySelect(data.items, selectedValue);
+    }
+
+    typeSelect.addEventListener("change", async () => {
+        const typeId = typeSelect.value;
+        const selectedCategoryOption = categorySelect.selectedOptions[0];
+        const selectedSubcategoryOption = subcategorySelect.selectedOptions[0];
+        let nextCategory = categorySelect.value;
+        let nextSubcategory = subcategorySelect.value;
+
+        if (
+            typeId
+            && selectedCategoryOption
+            && selectedCategoryOption.value
+            && selectedCategoryOption.dataset.typeId !== typeId
+        ) {
+            nextCategory = "";
+            nextSubcategory = "";
+        }
+
+        if (
+            typeId
+            && selectedSubcategoryOption
+            && selectedSubcategoryOption.value
+            && selectedSubcategoryOption.dataset.typeId !== typeId
+        ) {
+            nextSubcategory = "";
+        }
+
+        await loadCategories(typeId, nextCategory);
+        await loadSubcategories({
+            typeId,
+            categoryId: nextCategory,
+            selectedValue: nextSubcategory,
+        });
+    });
+
+    categorySelect.addEventListener("change", async () => {
+        const selectedCategoryOption = categorySelect.selectedOptions[0];
+        const categoryId = categorySelect.value;
+
+        if (
+            typeSelect.value
+            && selectedCategoryOption
+            && selectedCategoryOption.value
+            && selectedCategoryOption.dataset.typeId !== typeSelect.value
+        ) {
+            typeSelect.value = "";
+        }
+
+        await loadSubcategories({
+            typeId: typeSelect.value,
+            categoryId,
+        });
+    });
+
+    subcategorySelect.addEventListener("change", () => {
+        const selectedSubcategoryOption = subcategorySelect.selectedOptions[0];
+
+        if (
+            categorySelect.value
+            && selectedSubcategoryOption
+            && selectedSubcategoryOption.value
+            && selectedSubcategoryOption.dataset.categoryId !== categorySelect.value
+        ) {
+            subcategorySelect.value = "";
+        }
+
+        if (
+            typeSelect.value
+            && selectedSubcategoryOption
+            && selectedSubcategoryOption.value
+            && selectedSubcategoryOption.dataset.typeId !== typeSelect.value
+        ) {
+            subcategorySelect.value = "";
+        }
+    });
+
+    filterForm.addEventListener("submit", (event) => {
+        dateFilterWarning.classList.add("d-none");
+
+        if (
+            dateFromInput.value
+            && dateToInput.value
+            && dateFromInput.value > dateToInput.value
+        ) {
+            event.preventDefault();
+            dateFilterWarning.classList.remove("d-none");
+        }
+    });
+</script>
+{% endblock %}

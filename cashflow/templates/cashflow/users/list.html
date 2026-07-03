@@ -1,0 +1,128 @@
+{% extends "cashflow/base.html" %}
+
+{% block title %}Пользователи{% endblock %}
+
+{% block content %}
+<section class="page-header">
+    <div>
+        <h1 class="page-title">Пользователи</h1>
+        <p class="page-subtitle">
+            Управление пользователями и административными ролями.
+        </p>
+    </div>
+
+    <a
+        class="btn btn-primary btn-lg"
+        href="{% url 'admin:index' %}"
+        target="_blank"
+        rel="noopener"
+    >
+        Открыть Django admin
+    </a>
+</section>
+
+<div class="alert alert-info">
+    В этом интерфейсе можно менять только роль и активность пользователя.
+    Смена пароля доступна через стандартную Django admin.
+</div>
+
+<section class="card table-card">
+    <div class="card-header">
+        <h2 class="section-title">Список пользователей</h2>
+    </div>
+
+    <div class="table-responsive">
+        <table class="table align-middle">
+            <thead>
+                <tr>
+                    <th>Логин</th>
+                    <th>Роль</th>
+                    <th>Активен</th>
+                    <th>Операций</th>
+                    <th>Дата регистрации</th>
+                    <th>Последний вход</th>
+                    <th class="text-end" style="width: 96px;">Действия</th>
+                </tr>
+            </thead>
+            <tbody>
+                {% for account in users %}
+                    <tr>
+                        <td class="fw-bold">{{ account.username }}</td>
+                        <td>
+                            {% if account.is_superuser %}
+                                Суперадминистратор
+                            {% elif account.is_staff %}
+                                Администратор
+                            {% else %}
+                                Пользователь
+                            {% endif %}
+                        </td>
+                        <td>
+                            {% if account.is_active %}
+                                <span class="status-pill">Активен</span>
+                            {% else %}
+                                <span class="status-pill">Заблокирован</span>
+                            {% endif %}
+                        </td>
+                        <td>{{ account.records_count }}</td>
+                        <td>{{ account.date_joined|date:"d.m.Y H:i" }}</td>
+                        <td>{{ account.last_login|date:"d.m.Y H:i"|default:"—" }}</td>
+                        <td class="text-end">
+                            <div class="record-actions">
+                                <a
+                                    class="record-action-button"
+                                    href="{% url 'cashflow:user_detail' account.id %}"
+                                    title="Просмотреть"
+                                    aria-label="Просмотреть"
+                                >
+                                    <svg viewBox="0 0 24 24" fill="none" aria-hidden="true">
+                                        <path
+                                            d="M2 12s3.5-6 10-6 10 6 10 6-3.5 6-10 6S2 12 2 12Z"
+                                            stroke="currentColor"
+                                            stroke-width="2"
+                                            stroke-linejoin="round"
+                                        />
+                                        <path
+                                            d="M12 15a3 3 0 1 0 0-6 3 3 0 0 0 0 6Z"
+                                            stroke="currentColor"
+                                            stroke-width="2"
+                                        />
+                                    </svg>
+                                </a>
+
+                                <a
+                                    class="record-action-button"
+                                    href="{% url 'cashflow:user_edit' account.id %}"
+                                    title="Редактировать"
+                                    aria-label="Редактировать"
+                                >
+                                    <svg viewBox="0 0 24 24" fill="none" aria-hidden="true">
+                                        <path
+                                            d="M4 20h4l10.5-10.5a2.12 2.12 0 0 0-3-3L5.5 17v3Z"
+                                            stroke="currentColor"
+                                            stroke-width="2"
+                                            stroke-linejoin="round"
+                                        />
+                                        <path
+                                            d="m14.5 6.5 3 3"
+                                            stroke="currentColor"
+                                            stroke-width="2"
+                                            stroke-linecap="round"
+                                        />
+                                    </svg>
+                                </a>
+                            </div>
+                        </td>
+                    </tr>
+                {% empty %}
+                    <tr>
+                        <td colspan="7">
+                            <div class="empty-state">Пользователей пока нет.</div>
+                        </td>
+                    </tr>
+                {% endfor %}
+            </tbody>
+        </table>
+    </div>
+</section>
+{% endblock %}

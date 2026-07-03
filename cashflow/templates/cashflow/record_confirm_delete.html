@@ -1,0 +1,77 @@
+{% extends "cashflow/base.html" %}
+
+{% block title %}Удалить операцию{% endblock %}
+
+{% block content %}
+<section class="page-header">
+    <div>
+        <h1 class="page-title">Удалить операцию</h1>
+        <p class="page-subtitle">
+            Подтвердите удаление записи движения денежных средств.
+        </p>
+    </div>
+
+    <a class="btn btn-outline-secondary btn-lg" href="{{ back_url }}">
+        Назад к списку
+    </a>
+</section>
+
+<section class="card">
+    <div class="card-body p-4">
+        <div class="alert alert-warning mb-4">
+            Вы действительно хотите удалить эту операцию? Это действие нельзя отменить.
+        </div>
+
+        <div class="row g-4 mb-4">
+            <div class="col-md-6 col-xl-3">
+                <div class="text-muted small mb-1">Дата операции</div>
+                <div class="fw-bold">{{ record.operation_date|date:"d.m.Y" }}</div>
+            </div>
+
+            <div class="col-md-6 col-xl-3">
+                <div class="text-muted small mb-1">Статус</div>
+                <div><span class="status-pill">{{ record.status.name }}</span></div>
+            </div>
+
+            <div class="col-md-6 col-xl-3">
+                <div class="text-muted small mb-1">Тип</div>
+                <div class="fw-bold">{{ record.type.name }}</div>
+            </div>
+
+            <div class="col-md-6 col-xl-3">
+                <div class="text-muted small mb-1">Сумма</div>
+                <div class="fw-bold">{{ record.amount }} ₽</div>
+            </div>
+
+            <div class="col-md-6">
+                <div class="text-muted small mb-1">Категория</div>
+                <div class="fw-bold">{{ record.category.name }}</div>
+            </div>
+
+            <div class="col-md-6">
+                <div class="text-muted small mb-1">Подкатегория</div>
+                <div class="fw-bold">{{ record.subcategory.name }}</div>
+            </div>
+
+            <div class="col-12">
+                <div class="text-muted small mb-1">Комментарий</div>
+                <div class="fw-bold">{{ record.comment|default:"—" }}</div>
+            </div>
+        </div>
+
+        <form method="post">
+            {% csrf_token %}
+
+            <div class="d-flex gap-2">
+                <button type="submit" class="btn btn-danger px-4">
+                    Удалить
+                </button>
+
+                <a href="{{ back_url }}" class="btn btn-outline-secondary px-4">
+                    Отмена
+                </a>
+            </div>
+        </form>
+    </div>
+</section>
+{% endblock %}
