@@ -73,9 +73,6 @@ def get_user_filtered_records(request):
 
 @login_required
 def home(request):
-    if request.user.is_staff or request.user.is_superuser:
-        return redirect("cashflow:admin_dashboard")
-
     return redirect("cashflow:record_list")
 
 
