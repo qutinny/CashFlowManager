@@ -26,6 +26,9 @@ urlpatterns = [
         views.register,
         name="register",
     ),
+    path("users/", views.user_list, name="user_list"),
+    path("users/<int:user_id>/", views.user_detail, name="user_detail"),
+    path("users/<int:user_id>/edit/", views.user_edit, name="user_edit"),
     path("dictionaries/", views.dictionary_list, name="dictionary_list"),
     path("dictionaries/statuses/create/", views.status_create, name="status_create"),
     path(

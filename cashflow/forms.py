@@ -237,3 +237,76 @@ class SubcategoryForm(forms.ModelForm):
             )
 
         return cleaned_data
+
+
+class UserRoleForm(forms.Form):
+    ROLE_USER = "user"
+    ROLE_STAFF = "staff"
+
+    ROLE_CHOICES = (
+        (ROLE_USER, "Пользователь"),
+        (ROLE_STAFF, "Администратор"),
+    )
+
+    role = forms.ChoiceField(
+        choices=ROLE_CHOICES,
+        label="Роль",
+        widget=forms.Select(attrs={"class": "form-select"}),
+    )
+    is_active = forms.BooleanField(
+        label="Активен",
+        required=False,
+        widget=forms.CheckboxInput(attrs={"class": "form-check-input"}),
+    )
+
+    def __init__(self, *args, instance, current_user, **kwargs):
+        super().__init__(*args, **kwargs)
+
+        self.instance = instance
+        self.current_user = current_user
+
+        if not self.is_bound:
+            self.fields["role"].initial = (
+                self.ROLE_STAFF if instance.is_staff else self.ROLE_USER
+            )
+            self.fields["is_active"].initial = instance.is_active
+
+    def clean(self):
+        cleaned_data = super().clean()
+
+        role = cleaned_data.get("role")
+        is_active = cleaned_data.get("is_active")
+
+        if self.current_user == self.instance:
+            if role == self.ROLE_USER and (
+                self.current_user.is_staff or self.current_user.is_superuser
+            ):
+                self.add_error(
+                    "role",
+                    "Нельзя снять роль администратора у самого себя.",
+                )
+
+            if not is_active:
+                self.add_error(
+                    "is_active",
+                    "Нельзя деактивировать собственный аккаунт.",
+                )
+
+        if self.instance.is_superuser and role == self.ROLE_USER:
+            self.add_error(
+                "role",
+                "Нельзя изменить роль суперадминистратора в этом интерфейсе.",
+            )
+
+        return cleaned_data
+
+    def save(self):
+        role = self.cleaned_data["role"]
+
+        if not self.instance.is_superuser:
+            self.instance.is_staff = role == self.ROLE_STAFF
+
+        self.instance.is_active = self.cleaned_data["is_active"]
+        self.instance.save(update_fields=["is_staff", "is_active"])
+
+        return self.instance

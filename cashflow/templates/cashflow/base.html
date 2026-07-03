@@ -683,10 +683,8 @@
                     </a>
 
                     <a
-                        class="sidebar-link"
-                        href="{% url 'admin:auth_user_changelist' %}"
-                        target="_blank"
-                        rel="noopener"
+                        class="sidebar-link {% if request.resolver_match.url_name == 'user_list' or request.resolver_match.url_name == 'user_detail' or request.resolver_match.url_name == 'user_edit' %}active{% endif %}"
+                        href="{% url 'cashflow:user_list' %}"
                     >
                         <svg viewBox="0 0 24 24" fill="none">
                             <path

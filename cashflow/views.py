@@ -2,7 +2,7 @@ import csv
 
 from django.contrib import messages
 from django.http import HttpResponse, JsonResponse
-from django.contrib.auth import login, logout
+from django.contrib.auth import get_user_model, login, logout
 from django.contrib.auth.decorators import login_required, user_passes_test
 from django.contrib.auth.forms import UserCreationForm
 from django.core.paginator import Paginator
@@ -17,6 +17,7 @@ from .forms import (
     StatusForm,
     SubcategoryForm,
     TransactionTypeForm,
+    UserRoleForm,
 )
 from .models import (
     CashFlowRecord,
@@ -655,6 +656,78 @@ def subcategory_delete(request, subcategory_id):
         ).exists(),
         delete_block_reason=delete_block_reason,
         success_message="Подкатегория удалена.",
+    )
+
+
+@user_passes_test(is_staff_user, login_url="cashflow:login")
+def user_list(request):
+    User = get_user_model()
+    users = User.objects.annotate(
+        records_count=Count("cashflow_records", distinct=True),
+    ).order_by("username")
+
+    return render(
+        request,
+        "cashflow/users/list.html",
+        {
+            "users": users,
+        },
+    )
+
+
+@user_passes_test(is_staff_user, login_url="cashflow:login")
+def user_detail(request, user_id):
+    User = get_user_model()
+    viewed_user = get_object_or_404(User, id=user_id)
+    records_count = CashFlowRecord.objects.filter(user=viewed_user).count()
+
+    return render(
+        request,
+        "cashflow/users/detail.html",
+        {
+            "viewed_user": viewed_user,
+            "records_count": records_count,
+        },
+    )
+
+
+@user_passes_test(is_staff_user, login_url="cashflow:login")
+def user_edit(request, user_id):
+    User = get_user_model()
+    edited_user = get_object_or_404(User, id=user_id)
+
+    if (
+        request.user.is_staff
+        and not request.user.is_superuser
+        and edited_user.is_superuser
+    ):
+        messages.error(
+            request,
+            "Недостаточно прав для редактирования суперадминистратора.",
+        )
+        return redirect("cashflow:user_list")
+
+    if request.method == "POST":
+        form = UserRoleForm(
+            request.POST,
+            instance=edited_user,
+            current_user=request.user,
+        )
+
+        if form.is_valid():
+            form.save()
+            messages.success(request, "Пользователь обновлен.")
+            return redirect("cashflow:user_detail", user_id=edited_user.id)
+    else:
+        form = UserRoleForm(instance=edited_user, current_user=request.user)
+
+    return render(
+        request,
+        "cashflow/users/form.html",
+        {
+            "form": form,
+            "edited_user": edited_user,
+        },
     )
 
 
