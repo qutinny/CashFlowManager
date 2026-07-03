@@ -1,14 +1,23 @@
 import csv
 
+from django.contrib import messages
 from django.http import HttpResponse, JsonResponse
 from django.contrib.auth import login, logout
 from django.contrib.auth.decorators import login_required, user_passes_test
 from django.contrib.auth.forms import UserCreationForm
 from django.core.paginator import Paginator
-from django.db.models import Sum
+from django.db.models import Count, Sum
+from django.db.models.deletion import ProtectedError
 from django.shortcuts import get_object_or_404, redirect, render
+from django.urls import reverse
 
-from .forms import CashFlowRecordForm
+from .forms import (
+    CashFlowRecordForm,
+    CategoryForm,
+    StatusForm,
+    SubcategoryForm,
+    TransactionTypeForm,
+)
 from .models import (
     CashFlowRecord,
     Category,
@@ -349,6 +358,304 @@ def admin_dashboard(request):
     }
 
     return render(request, "cashflow/admin_dashboard.html", context)
+
+
+def get_dictionary_url(tab):
+    return f"{reverse('cashflow:dictionary_list')}?tab={tab}"
+
+
+@user_passes_test(is_staff_user, login_url="cashflow:login")
+def dictionary_list(request):
+    active_tab = request.GET.get("tab", "statuses")
+
+    if active_tab not in {"statuses", "types", "categories", "subcategories"}:
+        active_tab = "statuses"
+
+    context = {
+        "active_tab": active_tab,
+        "statuses": Status.objects.annotate(
+            usage_count=Count("records", distinct=True),
+        ),
+        "types": TransactionType.objects.annotate(
+            category_count=Count("categories", distinct=True),
+            usage_count=Count("categories__subcategories__records", distinct=True),
+        ),
+        "categories": Category.objects.select_related("type").annotate(
+            subcategory_count=Count("subcategories", distinct=True),
+            usage_count=Count("subcategories__records", distinct=True),
+        ),
+        "subcategories": Subcategory.objects.select_related(
+            "category",
+            "category__type",
+        ).annotate(
+            usage_count=Count("records", distinct=True),
+        ),
+    }
+
+    return render(request, "cashflow/dictionaries/list.html", context)
+
+
+def dictionary_form_view(
+    request,
+    form_class,
+    tab,
+    title,
+    subtitle,
+    success_message,
+    instance=None,
+):
+    back_url = get_dictionary_url(tab)
+
+    if request.method == "POST":
+        form = form_class(request.POST, instance=instance)
+
+        if form.is_valid():
+            form.save()
+            messages.success(request, success_message)
+            return redirect(back_url)
+    else:
+        form = form_class(instance=instance)
+
+    return render(
+        request,
+        "cashflow/dictionaries/form.html",
+        {
+            "form": form,
+            "title": title,
+            "subtitle": subtitle,
+            "back_url": back_url,
+            "submit_label": "Сохранить",
+        },
+    )
+
+
+def dictionary_delete_view(
+    request,
+    obj,
+    tab,
+    object_type_label,
+    can_delete,
+    delete_block_reason,
+    success_message,
+):
+    back_url = get_dictionary_url(tab)
+
+    if request.method == "POST":
+        if not can_delete():
+            messages.error(request, delete_block_reason)
+            return redirect(back_url)
+
+        try:
+            obj.delete()
+        except ProtectedError:
+            messages.error(request, delete_block_reason)
+            return redirect(back_url)
+
+        messages.success(request, success_message)
+        return redirect(back_url)
+
+    return render(
+        request,
+        "cashflow/dictionaries/confirm_delete.html",
+        {
+            "object_name": obj.name,
+            "object_type_label": object_type_label,
+            "back_url": back_url,
+            "can_delete": can_delete(),
+            "delete_block_reason": delete_block_reason,
+        },
+    )
+
+
+@user_passes_test(is_staff_user, login_url="cashflow:login")
+def status_create(request):
+    return dictionary_form_view(
+        request=request,
+        form_class=StatusForm,
+        tab="statuses",
+        title="Добавить статус",
+        subtitle="Создайте новый статус операции.",
+        success_message="Статус создан.",
+    )
+
+
+@user_passes_test(is_staff_user, login_url="cashflow:login")
+def status_edit(request, status_id):
+    status = get_object_or_404(Status, id=status_id)
+
+    return dictionary_form_view(
+        request=request,
+        form_class=StatusForm,
+        tab="statuses",
+        title="Редактировать статус",
+        subtitle="Измените название статуса операции.",
+        success_message="Статус обновлен.",
+        instance=status,
+    )
+
+
+@user_passes_test(is_staff_user, login_url="cashflow:login")
+def status_delete(request, status_id):
+    status = get_object_or_404(Status, id=status_id)
+    delete_block_reason = "Нельзя удалить статус, потому что он используется в операциях."
+
+    return dictionary_delete_view(
+        request=request,
+        obj=status,
+        tab="statuses",
+        object_type_label="статус",
+        can_delete=lambda: not CashFlowRecord.objects.filter(status=status).exists(),
+        delete_block_reason=delete_block_reason,
+        success_message="Статус удален.",
+    )
+
+
+@user_passes_test(is_staff_user, login_url="cashflow:login")
+def type_create(request):
+    return dictionary_form_view(
+        request=request,
+        form_class=TransactionTypeForm,
+        tab="types",
+        title="Добавить тип",
+        subtitle="Создайте новый тип операции.",
+        success_message="Тип создан.",
+    )
+
+
+@user_passes_test(is_staff_user, login_url="cashflow:login")
+def type_edit(request, type_id):
+    transaction_type = get_object_or_404(TransactionType, id=type_id)
+
+    return dictionary_form_view(
+        request=request,
+        form_class=TransactionTypeForm,
+        tab="types",
+        title="Редактировать тип",
+        subtitle="Измените название типа операции.",
+        success_message="Тип обновлен.",
+        instance=transaction_type,
+    )
+
+
+@user_passes_test(is_staff_user, login_url="cashflow:login")
+def type_delete(request, type_id):
+    transaction_type = get_object_or_404(TransactionType, id=type_id)
+    delete_block_reason = (
+        "Нельзя удалить тип, потому что у него есть категории или связанные операции."
+    )
+
+    return dictionary_delete_view(
+        request=request,
+        obj=transaction_type,
+        tab="types",
+        object_type_label="тип",
+        can_delete=lambda: (
+            not Category.objects.filter(type=transaction_type).exists()
+            and not CashFlowRecord.objects.filter(
+                subcategory__category__type=transaction_type,
+            ).exists()
+        ),
+        delete_block_reason=delete_block_reason,
+        success_message="Тип удален.",
+    )
+
+
+@user_passes_test(is_staff_user, login_url="cashflow:login")
+def category_create(request):
+    return dictionary_form_view(
+        request=request,
+        form_class=CategoryForm,
+        tab="categories",
+        title="Добавить категорию",
+        subtitle="Создайте новую категорию и привяжите ее к типу.",
+        success_message="Категория создана.",
+    )
+
+
+@user_passes_test(is_staff_user, login_url="cashflow:login")
+def category_edit(request, category_id):
+    category = get_object_or_404(Category, id=category_id)
+
+    return dictionary_form_view(
+        request=request,
+        form_class=CategoryForm,
+        tab="categories",
+        title="Редактировать категорию",
+        subtitle="Измените название категории или ее тип.",
+        success_message="Категория обновлена.",
+        instance=category,
+    )
+
+
+@user_passes_test(is_staff_user, login_url="cashflow:login")
+def category_delete(request, category_id):
+    category = get_object_or_404(Category, id=category_id)
+    delete_block_reason = (
+        "Нельзя удалить категорию, потому что у нее есть подкатегории или "
+        "связанные операции."
+    )
+
+    return dictionary_delete_view(
+        request=request,
+        obj=category,
+        tab="categories",
+        object_type_label="категорию",
+        can_delete=lambda: (
+            not Subcategory.objects.filter(category=category).exists()
+            and not CashFlowRecord.objects.filter(
+                subcategory__category=category,
+            ).exists()
+        ),
+        delete_block_reason=delete_block_reason,
+        success_message="Категория удалена.",
+    )
+
+
+@user_passes_test(is_staff_user, login_url="cashflow:login")
+def subcategory_create(request):
+    return dictionary_form_view(
+        request=request,
+        form_class=SubcategoryForm,
+        tab="subcategories",
+        title="Добавить подкатегорию",
+        subtitle="Создайте новую подкатегорию и привяжите ее к категории.",
+        success_message="Подкатегория создана.",
+    )
+
+
+@user_passes_test(is_staff_user, login_url="cashflow:login")
+def subcategory_edit(request, subcategory_id):
+    subcategory = get_object_or_404(Subcategory, id=subcategory_id)
+
+    return dictionary_form_view(
+        request=request,
+        form_class=SubcategoryForm,
+        tab="subcategories",
+        title="Редактировать подкатегорию",
+        subtitle="Измените название подкатегории или ее категорию.",
+        success_message="Подкатегория обновлена.",
+        instance=subcategory,
+    )
+
+
+@user_passes_test(is_staff_user, login_url="cashflow:login")
+def subcategory_delete(request, subcategory_id):
+    subcategory = get_object_or_404(Subcategory, id=subcategory_id)
+    delete_block_reason = (
+        "Нельзя удалить подкатегорию, потому что она используется в операциях."
+    )
+
+    return dictionary_delete_view(
+        request=request,
+        obj=subcategory,
+        tab="subcategories",
+        object_type_label="подкатегорию",
+        can_delete=lambda: not CashFlowRecord.objects.filter(
+            subcategory=subcategory,
+        ).exists(),
+        delete_block_reason=delete_block_reason,
+        success_message="Подкатегория удалена.",
+    )
 
 
 def register(request):

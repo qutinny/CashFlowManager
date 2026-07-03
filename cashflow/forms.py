@@ -135,3 +135,105 @@ class CashFlowRecordForm(forms.ModelForm):
             )
 
         return cleaned_data
+
+
+class StatusForm(forms.ModelForm):
+    class Meta:
+        model = Status
+        fields = ("name",)
+        labels = {
+            "name": "Название",
+        }
+        widgets = {
+            "name": forms.TextInput(attrs={"class": "form-control"}),
+        }
+
+
+class TransactionTypeForm(forms.ModelForm):
+    class Meta:
+        model = TransactionType
+        fields = ("name",)
+        labels = {
+            "name": "Название",
+        }
+        widgets = {
+            "name": forms.TextInput(attrs={"class": "form-control"}),
+        }
+
+
+class CategoryForm(forms.ModelForm):
+    class Meta:
+        model = Category
+        fields = ("type", "name")
+        labels = {
+            "type": "Тип",
+            "name": "Название",
+        }
+        widgets = {
+            "type": forms.Select(attrs={"class": "form-select"}),
+            "name": forms.TextInput(attrs={"class": "form-control"}),
+        }
+
+    def __init__(self, *args, **kwargs):
+        super().__init__(*args, **kwargs)
+
+        self.fields["type"].queryset = TransactionType.objects.order_by("name")
+
+
+class SubcategoryForm(forms.ModelForm):
+    type = forms.ModelChoiceField(
+        queryset=TransactionType.objects.order_by("name"),
+        label="Тип",
+        required=True,
+        empty_label="Выберите тип",
+        widget=forms.Select(attrs={"class": "form-select"}),
+    )
+
+    class Meta:
+        model = Subcategory
+        fields = ("type", "category", "name")
+        labels = {
+            "category": "Категория",
+            "name": "Название",
+        }
+        widgets = {
+            "category": forms.Select(attrs={"class": "form-select"}),
+            "name": forms.TextInput(attrs={"class": "form-control"}),
+        }
+
+    def __init__(self, *args, **kwargs):
+        super().__init__(*args, **kwargs)
+
+        self.fields["category"].queryset = Category.objects.none()
+
+        if self.instance and self.instance.pk:
+            current_category = self.instance.category
+            current_type = current_category.type
+
+            self.fields["type"].initial = current_type
+            self.fields["category"].initial = current_category
+            self.fields["category"].queryset = Category.objects.filter(
+                type=current_type,
+            ).order_by("name")
+
+        if self.data:
+            type_id = self.data.get("type")
+
+            if type_id:
+                self.fields["category"].queryset = Category.objects.filter(
+                    type_id=type_id,
+                ).order_by("name")
+
+    def clean(self):
+        cleaned_data = super().clean()
+
+        selected_type = cleaned_data.get("type")
+        category = cleaned_data.get("category")
+
+        if selected_type and category and category.type_id != selected_type.id:
+            self.add_error(
+                "category",
+                "Категория не относится к выбранному типу.",
+            )
+
+        return cleaned_data

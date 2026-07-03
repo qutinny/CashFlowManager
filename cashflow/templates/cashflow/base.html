@@ -669,10 +669,8 @@
 
                     {% if request.user.is_staff or request.user.is_superuser %}
                     <a
-                        class="sidebar-link"
-                        href="{% url 'admin:app_list' app_label='cashflow' %}"
-                        target="_blank"
-                        rel="noopener"
+                        class="sidebar-link {% if request.resolver_match.url_name == 'dictionary_list' or request.resolver_match.url_name == 'status_create' or request.resolver_match.url_name == 'status_edit' or request.resolver_match.url_name == 'status_delete' or request.resolver_match.url_name == 'type_create' or request.resolver_match.url_name == 'type_edit' or request.resolver_match.url_name == 'type_delete' or request.resolver_match.url_name == 'category_create' or request.resolver_match.url_name == 'category_edit' or request.resolver_match.url_name == 'category_delete' or request.resolver_match.url_name == 'subcategory_create' or request.resolver_match.url_name == 'subcategory_edit' or request.resolver_match.url_name == 'subcategory_delete' %}active{% endif %}"
+                        href="{% url 'cashflow:dictionary_list' %}"
                     >
                         <svg viewBox="0 0 24 24" fill="none">
                             <path
@@ -865,6 +863,16 @@
                 </header>
 
                 <main class="content-wrap">
+                    {% if messages %}
+                        <div class="mb-4">
+                            {% for message in messages %}
+                                <div class="alert {% if message.tags == 'error' %}alert-danger{% else %}alert-{{ message.tags|default:'info' }}{% endif %} mb-2">
+                                    {{ message }}
+                                </div>
+                            {% endfor %}
+                        </div>
+                    {% endif %}
+
                     {% block content %}{% endblock %}
                 </main>
             </div>

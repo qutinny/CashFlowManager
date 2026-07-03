@@ -1,0 +1,51 @@
+{% extends "cashflow/base.html" %}
+
+{% block title %}Удалить {{ object_type_label }}{% endblock %}
+
+{% block content %}
+<section class="page-header">
+    <div>
+        <h1 class="page-title">Удалить {{ object_type_label }}</h1>
+        <p class="page-subtitle">
+            Подтвердите удаление элемента справочника.
+        </p>
+    </div>
+
+    <a class="btn btn-outline-secondary btn-lg" href="{{ back_url }}">
+        Назад к справочникам
+    </a>
+</section>
+
+<section class="card">
+    <div class="card-body p-4">
+        {% if can_delete %}
+            <div class="alert alert-warning mb-4">
+                Вы действительно хотите удалить {{ object_type_label }}
+                “{{ object_name }}”? Это действие нельзя отменить.
+            </div>
+
+            <form method="post">
+                {% csrf_token %}
+
+                <div class="d-flex gap-2">
+                    <button type="submit" class="btn btn-danger px-4">
+                        Удалить
+                    </button>
+
+                    <a href="{{ back_url }}" class="btn btn-outline-secondary px-4">
+                        Отмена
+                    </a>
+                </div>
+            </form>
+        {% else %}
+            <div class="alert alert-warning mb-4">
+                {{ delete_block_reason }}
+            </div>
+
+            <a href="{{ back_url }}" class="btn btn-outline-secondary px-4">
+                Назад к справочникам
+            </a>
+        {% endif %}
+    </div>
+</section>
+{% endblock %}
