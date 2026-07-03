@@ -87,7 +87,7 @@ class CashFlowRecordForm(forms.ModelForm):
 
         self.fields["subcategory"].queryset = Subcategory.objects.none()
 
-        if self.instance and self.instance.pk:
+        if self.instance and not self.instance._state.adding:
             current_subcategory = self.instance.subcategory
             current_category = current_subcategory.category
             current_type = current_category.type
@@ -206,7 +206,7 @@ class SubcategoryForm(forms.ModelForm):
 
         self.fields["category"].queryset = Category.objects.none()
 
-        if self.instance and self.instance.pk:
+        if self.instance and not self.instance._state.adding:
             current_category = self.instance.category
             current_type = current_category.type
 
