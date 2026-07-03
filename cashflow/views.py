@@ -20,6 +20,10 @@ def is_staff_user(user):
     return user.is_staff or user.is_superuser
 
 
+def get_record_list_back_url(request):
+    return request.session.get("last_record_list_url", "/app/")
+
+
 @login_required
 def home(request):
     if request.user.is_staff or request.user.is_superuser:
@@ -41,7 +45,7 @@ def record_detail(request, record_id):
         user=request.user,
     )
 
-    back_url = request.session.get("last_record_list_url", "/app/")
+    back_url = get_record_list_back_url(request)
 
     return render(
         request,
@@ -143,6 +147,8 @@ def profile(request):
 
 @login_required
 def record_create(request):
+    back_url = get_record_list_back_url(request)
+
     if request.method == "POST":
         form = CashFlowRecordForm(request.POST)
 
@@ -150,7 +156,7 @@ def record_create(request):
             record = form.save(commit=False)
             record.user = request.user
             record.save()
-            return redirect("cashflow:record_list")
+            return redirect(back_url)
     else:
         form = CashFlowRecordForm()
 
@@ -159,6 +165,7 @@ def record_create(request):
         "cashflow/record_form.html",
         {
             "form": form,
+            "back_url": back_url,
         },
     )
 
@@ -170,13 +177,14 @@ def record_edit(request, record_id):
         id=record_id,
         user=request.user,
     )
+    back_url = get_record_list_back_url(request)
 
     if request.method == "POST":
         form = CashFlowRecordForm(request.POST, instance=record)
 
         if form.is_valid():
             form.save()
-            return redirect("cashflow:record_detail", record_id=record.id)
+            return redirect(back_url)
     else:
         form = CashFlowRecordForm(instance=record)
 
@@ -187,6 +195,7 @@ def record_edit(request, record_id):
             "form": form,
             "record": record,
             "is_edit": True,
+            "back_url": back_url,
         },
     )
 
@@ -198,10 +207,10 @@ def record_delete(request, record_id):
         id=record_id,
         user=request.user,
     )
+    back_url = get_record_list_back_url(request)
 
     if request.method == "POST":
         record.delete()
-        back_url = request.session.get("last_record_list_url", "/app/")
         return redirect(back_url)
 
     return render(
@@ -209,6 +218,7 @@ def record_delete(request, record_id):
         "cashflow/record_confirm_delete.html",
         {
             "record": record,
+            "back_url": back_url,
         },
     )
 

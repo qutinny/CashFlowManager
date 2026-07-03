@@ -11,8 +11,8 @@
         </p>
     </div>
 
-    <a class="btn btn-outline-secondary btn-lg" href="{% url 'cashflow:record_detail' record.id %}">
-        Назад
+    <a class="btn btn-outline-secondary btn-lg" href="{{ back_url }}">
+        Назад к списку
     </a>
 </section>
 
@@ -67,7 +67,7 @@
                     Удалить
                 </button>
 
-                <a href="{% url 'cashflow:record_detail' record.id %}" class="btn btn-outline-secondary px-4">
+                <a href="{{ back_url }}" class="btn btn-outline-secondary px-4">
                     Отмена
                 </a>
             </div>
